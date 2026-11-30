@@ -3,6 +3,7 @@ import { ShiningReflectionsCard } from './ShiningReflectionsCard';
 import { CertificateCard } from './CertificateCard';
 import { ProgressTableCard } from './ProgressTableCard';
 import { SpendPinCard } from './SpendPinCard';
+import { BookletPointsCard } from './BookletPointsCard';
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../ui/Button';
@@ -752,6 +753,8 @@ export const TeacherDashboard: React.FC = () => {
         </div>
         {adjMsg && <span style={{ display: 'block', marginTop: '0.8rem', fontWeight: 'bold', color: 'var(--color-success)' }}>{adjMsg}</span>}
       </div>
+
+      <BookletPointsCard students={students} setStudents={setStudents} />
 
       {/* 背景写真のリセット（1人1枚・入れ替え不可なので、先生だけが取り消せる） */}
       <div className="glass-card" style={{ border: '2px solid #fd79a8' }}>

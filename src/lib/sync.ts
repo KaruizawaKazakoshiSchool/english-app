@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { isGuestId } from './trial';
+import { notifyBookletPoints } from './bookletPoints';
 
 let syncTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -259,6 +260,7 @@ export const pullFromSupabase = async (studentId: string) => {
 
     // For clear_counts and reflections we keep DB data if present.
     if (data.clear_counts && Object.keys(data.clear_counts).length > 0) localStorage.setItem(`clearCounts_${studentId}`, JSON.stringify(data.clear_counts));
+    notifyBookletPoints(studentId, data.clear_counts);   // 📒 スタッフが足した冊子ポイントのお知らせ
     
     // Merge reflections
     const localReflectionsStr = localStorage.getItem(`reflections_${studentId}`);
