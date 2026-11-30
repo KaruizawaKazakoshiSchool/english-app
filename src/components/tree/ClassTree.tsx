@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase';
 import { STUDENTS, isRosterLoaded, loadRoster } from '../../data/students';
 import { useShop } from '../../hooks/useShop';
 import { useAppSettings } from '../../hooks/useAppSettings';
+import { findTitle } from '../../data/shopItems';
 import { Button } from '../ui/Button';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { showToast } from '../ui/Toast';
@@ -36,6 +37,8 @@ export const ClassTree: React.FC = () => {
   const [viewTeam, setViewTeam] = useState<string | null>(null);
   const [todayGain, setTodayGain] = useState(0);
   const [loading, setLoading] = useState(true);
+  // みんなが いまつけている称号（名前は出さない。子どもの声 2026-11-30「称号をみんなに見えるようにして」）
+  const [classTitles, setClassTitles] = useState<{ emoji: string; name: string; count: number }[]>([]);
   const [busy, setBusy] = useState(false);
 
   const studentId = localStorage.getItem('studentId');
@@ -61,6 +64,15 @@ export const ClassTree: React.FC = () => {
     const { data } = await supabase.from('students').select('id, shop');
     const donatedById = new Map<string, number>();
     (data || []).forEach((r: any) => { donatedById.set(r.id, r.shop?.donated || 0); });
+    const tCount = new Map<string, { emoji: string; name: string; count: number }>();
+    (data || []).forEach((r: any) => {
+      if (r.id === '00') return;
+      const t = findTitle(r.shop?.equippedTitle);
+      if (!t) return;
+      const cur = tCount.get(t.id) || { emoji: t.emoji, name: t.name, count: 0 };
+      cur.count++; tCount.set(t.id, cur);
+    });
+    setClassTitles([...tCount.values()].sort((a, b) => b.count - a.count));
 
     const roster = STUDENTS.filter(s => s.id !== '00');
     const team = teamOf(studentId);
@@ -242,6 +254,19 @@ export const ClassTree: React.FC = () => {
             全部 合わせて <b style={{ color: 'var(--color-success)' }}>{totalAll.toLocaleString()}P</b>
             {todayGain > 0 && <span style={{ marginLeft: '0.8rem', color: 'var(--color-primary)' }}>きょう あなたは +{todayGain}P</span>}
           </div>
+          {classTitles.length > 0 && (
+            <div className="glass-card" style={{ padding: '1rem', textAlign: 'center' }}>
+              <div style={{ fontWeight: 'bold', marginBottom: '0.5rem' }}>🏅 みんなが つけている 称号</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem 0.8rem', justifyContent: 'center' }}>
+                {classTitles.map(t => (
+                  <span key={t.name} style={{ fontSize: '0.9rem', fontWeight: findTitle(shop.equippedTitle)?.name === t.name ? 'bold' : 'normal',
+                    color: findTitle(shop.equippedTitle)?.name === t.name ? 'var(--color-primary)' : undefined }}>
+                    {t.emoji} {t.name}{t.count > 1 ? ` ×${t.count}` : ''}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           {/* 自分がこれまでに入れた合計（子どもの声 2026-11-13） */}
           <div style={{ textAlign: 'center', fontSize: '0.9rem', color: '#666' }}>
             あなたが これまでに 入れたのは <b style={{ color: 'var(--color-primary)' }}>{(shop.donated || 0).toLocaleString()}P</b>

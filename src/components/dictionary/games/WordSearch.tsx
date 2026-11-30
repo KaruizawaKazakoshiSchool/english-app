@@ -369,7 +369,7 @@ export const WordSearch: React.FC = () => {
             boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
           }}>
             <Crown size={20} />
-            クラス記録: {classBest.time.toFixed(1)}秒 ({classBest.name}さん)
+            クラス記録: {classBest.time.toFixed(1)}秒 ({classBest.titleEmoji ? `${classBest.titleEmoji} ` : ''}{classBest.name}さん)
           </div>
         </div>
       )}

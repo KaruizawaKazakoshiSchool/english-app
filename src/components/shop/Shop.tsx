@@ -145,6 +145,8 @@ export const Shop: React.FC = () => {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>{item.name} {equipped && <span style={{ fontSize: '0.8rem', color: 'var(--color-success)' }}>（つけてる）</span>}{previewing && <span style={{ fontSize: '0.8rem', color: 'var(--color-primary)' }}>（おためし中）</span>}</div>
             <div style={{ fontSize: '0.85rem', color: '#666' }}>{item.desc}</div>
+            {/* 持っているものも 値段がわかるように（子どもの声 2026-11-30） */}
+            {has && <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>ねだん ⭐{item.price}</div>}
           </div>
           {onPreview && !equipped && (
             <Button variant="outline" onClick={onPreview} style={{ fontSize: '0.8rem', padding: '0.45rem 0.8rem' }}>
@@ -216,7 +218,7 @@ export const Shop: React.FC = () => {
 
       {tab === 'title' && (
         <div className="flex-col gap-md">
-          <p style={{ textAlign: 'center', color: '#666', margin: 0, fontSize: '0.9rem' }}>つけると、名前の上に 表示されるよ！</p>
+          <p style={{ textAlign: 'center', color: '#666', margin: 0, fontSize: '0.9rem' }}>つけると、名前の上に 表示されるよ！ みんなの町と 言葉さがしのクラス記録で、ほかの人にも 見えるよ</p>
           {/* おためし中の見え方（ホームの見出しと同じ形） */}
           <div style={{ textAlign: 'center', padding: '0.6rem', borderRadius: '12px', background: 'rgba(253, 203, 110, 0.18)', fontWeight: 'bold' }}>
             {findTitle(previewTitle || shop.equippedTitle) && (

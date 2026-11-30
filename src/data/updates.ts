@@ -14,6 +14,8 @@ export interface AppUpdate {
 }
 
 export const UPDATES: AppUpdate[] = [
+  { date: '2026-12-01', text: '🏅 つけている称号が、みんなの町（みんなが つけている称号）と 言葉さがしのクラス記録で、ほかの人にも 見えるようになったよ', fromVoice: true },
+  { date: '2026-12-01', text: '🛍️ ショップで 持っているものにも、ねだんが 出るようになったよ', fromVoice: true },
   { date: '2026-11-28', text: '✏️ 単語の実力テストやクイズでも、消しゴムの絵がスポンジではなく消しゴムになったよ', fromVoice: true },
   { date: '2026-11-28', text: '🧩 ことばパズルの単元の一覧で「もどる」を押すと、学年を選ぶところにもどるようにしたよ', fromVoice: true },
   { date: '2026-11-28', text: '📰 はじめて開いた端末で、「最近の更新」が全部 NEW にならないようにしたよ', fromVoice: true },
