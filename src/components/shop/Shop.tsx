@@ -51,7 +51,7 @@ const compressImage = async (file: File): Promise<Blob> => {
 
 export const Shop: React.FC = () => {
   const navigate = useNavigate();
-  const { shop, balance, buy, equipTitle, equipTheme, equipFrame, setBackgroundImage, setBackgroundOn } = useShop();
+  const { shop, balance, buy, equipTitle, setNameEmoji, equipTheme, equipFrame, setBackgroundImage, setBackgroundOn } = useShop();
   const { salePercent, saleLabel } = useAppSettings();
   const [tab, setTab] = useState<Tab>('title');
   // 「持っているものだけ」表示（子どもの声 2026-10-17「自分がもう持ってるものの枠が欲しい。いちいち探すの大変」）
@@ -224,11 +224,32 @@ export const Shop: React.FC = () => {
             {findTitle(previewTitle || shop.equippedTitle) && (
               <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{findTitle(previewTitle || shop.equippedTitle)!.emoji} {findTitle(previewTitle || shop.equippedTitle)!.name}</div>
             )}
-            こんにちは、{localStorage.getItem('studentName') || 'ゲスト'}さん！
+            こんにちは、{localStorage.getItem('studentName') || 'ゲスト'}{shop.nameEmoji && owned(shop.nameEmoji) ? findTitle(shop.nameEmoji)?.emoji || '' : ''}さん！
             <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 'normal' }}>
               {previewTitle ? `${findTitle(previewTitle)?.name} を おためし中` : 'いまの 見え方'}
             </div>
           </div>
+          {/* 名前のうしろの絵文字：持っている称号から1つ選ぶ（無料。2026-12-01） */}
+          {(() => {
+            const mine = [...SEASONAL_TITLES, ...TITLES].filter(t => owned(t.id));
+            if (mine.length === 0) return null;
+            const btn = (active: boolean): React.CSSProperties => ({
+              padding: '0.35rem 0.7rem', borderRadius: '999px', cursor: 'pointer', fontSize: '1.3rem', lineHeight: 1.2,
+              border: active ? '2px solid var(--color-success)' : '1px solid #cbd5e1', background: active ? 'rgba(16,185,129,0.12)' : 'white',
+            });
+            return (
+              <div className="glass-card" style={{ padding: '0.8rem', textAlign: 'center' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: '0.5rem' }}>✨ 名前のうしろに つける 絵文字（持っている称号から 1つ）</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', justifyContent: 'center' }}>
+                  <button onClick={() => setNameEmoji(null)} style={{ ...btn(!shop.nameEmoji), fontSize: '0.9rem' }}>なし</button>
+                  {mine.map(t => (
+                    <button key={t.id} title={t.name} onClick={() => setNameEmoji(t.id)} style={btn(shop.nameEmoji === t.id)}>{t.emoji}</button>
+                  ))}
+                </div>
+                <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '0.4rem' }}>上の称号とは 別に選べるよ（何回でも 変えられる・無料）</div>
+              </div>
+            );
+          })()}
           {/* 今月限定：その月だけ買える。買ったものは月が変わっても持ったまま */}
           {(!onlyOwned || seasonalThisMonth().some(t => owned(t.id))) && (
           <div style={{ border: '2px dashed var(--color-accent)', borderRadius: '14px', padding: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>

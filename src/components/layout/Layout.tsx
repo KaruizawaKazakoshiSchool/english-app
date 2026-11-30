@@ -98,7 +98,7 @@ export const Layout: React.FC = () => {
                 <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: '#64748b' }}>{title.emoji} {title.name}</span>
               )}
               <h2 className="text-primary" style={{ margin: 0 }}>
-                こんにちは、{localStorage.getItem('studentName')}さん！
+                こんにちは、{localStorage.getItem('studentName')}{shop.nameEmoji && shop.owned.includes(shop.nameEmoji) ? findTitle(shop.nameEmoji)?.emoji || '' : ''}さん！
               </h2>
             </div>
             {/* ポイントは2種類ある。ひとつの帯に並べると読み違えるので、
