@@ -30,6 +30,7 @@ Supabaseをデータベースとして使用。GitHub Pagesにデプロイ済み
   - 旧URL（thunder-19900512）は案内ページ1枚（`tools/old-url-page/index.html`。8秒で `?google=1` 付きの新URLへ飛ぶ／字を書き始めると止まる）。声は DB関数 `old_url_voice`（ログインなしで呼べる・1日100件まで）で feedback に届く（screen='old-url'）
   - 案内ページを直すとき：`__SUPABASE_URL__`／`__ANON_KEY__` を埋めたコピーを作り、`npx gh-pages -d <コピーのフォルダ>` で旧URLへ（リポジトリのファイルにキーは書かない）
   - push は `git push origin main && git push school main` の両方へ
+  - **紹介動画用のデモ版**（2026-12-04）：https://thunder-19900512.github.io/english-app/demo/ 。`npm run deploy:demo` で個人GitHubの /demo/ にだけ公開（ルートの旧URL案内ページは残る）。`src/lib/demo.ts`＝本物のDBにつながない・名前は仮名・AI/発音は「デモでは使えない」。名簿をデモに入れない
   - 新リポジトリには main だけを送った（名簿を外した後の履歴）。旧 gh-pages ブランチの履歴（6月〜・名簿入りの時期を含む）は新リポジトリに送らない。**旧リポジトリには履歴がまだ残っている（公開リポジトリ）**
 - **DB**: Supabase（プロジェクト「English Learning Adventure」）。ログインは「あいことば」1つのクラス共用アカウント
 - **AI・音声のキーはブラウザに置かない**。Supabase の Edge Function（`supabase/functions/`）が中継する
