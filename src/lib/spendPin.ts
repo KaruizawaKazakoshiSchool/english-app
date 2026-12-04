@@ -17,13 +17,14 @@
 //   'open'   … ふだん。使うときに合言葉
 import { supabase } from './supabase';
 import { isTrialId } from './trial';
+import { IS_DEMO } from './demo';
 
 export type SpendMode = 'locked' | 'setup' | 'open';
 
 const OK_MINUTES = 10; // 一度通ったら、この間は聞き直さない（木に何回か入れるときにしつこくない）
 const okKey = (id: string) => `spendOk_${id}`;
 
-export const spendExempt = (id: string | null) => !id || isTrialId(id);
+export const spendExempt = (id: string | null) => IS_DEMO || !id || isTrialId(id);   // デモ版は合言葉なし
 
 export const hasSpendPin = async (id: string): Promise<boolean | null> => {
   if (!supabase) return null;

@@ -7,6 +7,7 @@ import { checkStaffPin } from '../../lib/aiProxy';
 import { findFrame, findTitle } from '../../data/shopItems';
 import { RecentUpdates } from './RecentUpdates';
 import { GUEST_ID, GUEST_NAME, resetGuestData } from '../../lib/trial';
+import { IS_DEMO, DEMO_START_POINTS } from '../../lib/demo';
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -102,6 +103,10 @@ export const Login: React.FC = () => {
   const doLogin = async (studentId: string, studentName: string) => {
     localStorage.setItem('studentId', studentId);
     localStorage.setItem('studentName', studentName);
+    // デモ版：はじめて入った仮名の子には、ショップなどを見せられるだけのポイントを持たせる
+    if (IS_DEMO && localStorage.getItem(`points_${studentId}`) === null) {
+      localStorage.setItem(`points_${studentId}`, String(DEMO_START_POINTS));
+    }
     
     // Pull existing data from Supabase
     const hasData = await pullFromSupabase(studentId);

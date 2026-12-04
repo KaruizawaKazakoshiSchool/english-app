@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { IS_DEMO, DEMO_NOTICE } from './demo';
 
 // Gemini / Azure / スタッフPIN はすべて Supabase Edge Function 経由で呼ぶ。
 // キーやPINはサーバー（Secrets）にだけあり、このアプリのコードには入らない。
@@ -15,6 +16,7 @@ export class ProxyError extends Error {
 }
 
 const invoke = async <T>(name: string, body: Record<string, unknown>): Promise<T> => {
+  if (IS_DEMO) throw new ProxyError(DEMO_NOTICE, 503, 'demo');   // デモ版はAI・発音チェックを使わない
   const { data, error } = await supabase.functions.invoke(name, { body });
   if (error) {
     const res = (error as { context?: Response }).context;

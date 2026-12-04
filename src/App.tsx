@@ -7,6 +7,7 @@ import { Layout } from './components/layout/Layout';
 import { Home } from './components/home/Home';
 import { Stage } from './components/stage/Stage';
 import { prepareEntry } from './lib/googleEntry';
+import { IS_DEMO, prepareDemoStorage } from './lib/demo';
 
 // ステージを id ごとに作り直す（「次のステージへ」で /stage/8 → /stage/9 に移ったとき、前のクリア画面が残らないように）
 const StageRoute = () => { const { id } = useParams<{ id: string }>(); return <Stage key={id} />; };
@@ -48,6 +49,7 @@ const App: React.FC = () => {
   useEffect(() => {
     // 端末に保存されたログイン状態を確認（初回だけ合言葉、以後はスキップ）
     // 入口の整理（lib/googleEntry）が終わるまでは画面を出さない（前の人の画面が一瞬でも動かないように）
+    if (IS_DEMO) { prepareDemoStorage(); setAuthed(true); return; }   // デモ版は入口なし（仮名の名簿だけ）
     let prepared = false;
     prepareEntry().then(ok => { prepared = true; setAuthed(ok); }, () => { prepared = true; setAuthed(false); });
     // ログイン／ログアウトの変化に追従（別タブでの変化やトークン失効にも対応）
@@ -88,6 +90,11 @@ const App: React.FC = () => {
     <Router>
       {/* 画面固定の通知（ポイント獲得・クリア・もう一度）。スクロール位置に関係なく見える */}
       <ToastHost />
+      {IS_DEMO && (
+        <div style={{ position: 'fixed', bottom: 8, left: 8, zIndex: 9999, background: 'rgba(15,23,42,0.75)', color: 'white', fontSize: '0.75rem', padding: '0.25rem 0.6rem', borderRadius: '6px', pointerEvents: 'none' }}>
+          デモ版（名前はすべて仮名）
+        </div>
+      )}
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/teacher" element={<TeacherDashboard />} />

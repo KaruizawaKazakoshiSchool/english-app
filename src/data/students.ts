@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { IS_DEMO, DEMO_ROSTER } from '../lib/demo';
 
 export interface Student {
   id: string;
@@ -22,6 +23,7 @@ export const isRosterLoaded = (): boolean => STUDENTS.length > 0;
 
 /** Supabaseから名簿を読み込む。ClassGate通過後に一度だけ呼ぶ。 */
 export async function loadRoster(): Promise<void> {
+  if (IS_DEMO) { STUDENTS.length = 0; STUDENTS.push(...DEMO_ROSTER); return; }   // デモ版は仮名だけ
   const { data, error } = await supabase
     .from('students')
     .select('id, name, grade, home, cls')

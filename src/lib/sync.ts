@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { isGuestId } from './trial';
+import { IS_DEMO } from './demo';
 import { notifyBookletPoints } from './bookletPoints';
 
 let syncTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -45,6 +46,7 @@ const mergeShop = (local: any, db: any): any => {
 
 export const pushToSupabase = async (studentId: string): Promise<void> => {
   if (!supabase) return;
+  if (IS_DEMO) return;               // デモ版はサーバに送らない
   if (isGuestId(studentId)) return; // おためし（99）はサーバに記録を残さない
 
   // Capture current state synchronously before debounce
@@ -193,6 +195,7 @@ export const pushToSupabase = async (studentId: string): Promise<void> => {
 
 export const pullFromSupabase = async (studentId: string) => {
   if (!supabase) return false;
+  if (IS_DEMO) return false;
   if (isGuestId(studentId)) return false; // おためし（99）はサーバに無い（端末内の記録だけで動く）
 
   const { data, error } = await supabase
