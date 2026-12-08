@@ -486,6 +486,12 @@ body.has-theme-gradient {
   --color-bg-primary: #fff4e6;
   --theme-gradient: linear-gradient(160deg, #ffd8a8 0%, #fdba74 35%, #c4b5fd 75%, #a78bfa 100%);
 }
+:root[data-theme='th-xmas'] {
+  --color-primary: #15803d; --color-primary-hover: #166534;
+  --color-secondary: #dc2626; --color-accent: #facc15;
+  --color-bg-primary: #f0fdf4;
+  --theme-gradient: linear-gradient(160deg, #86efac 0%, #dcfce7 35%, #ffffff 55%, #fecaca 80%, #f87171 100%);
+}
 :root[data-theme='th-momiji'] {
   --color-primary: #c2410c; --color-primary-hover: #9a3412;
   --color-secondary: #ea580c; --color-accent: #f59e0b;

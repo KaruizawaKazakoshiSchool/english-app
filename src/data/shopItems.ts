@@ -67,6 +67,7 @@ export const findFrame = (id: string | null | undefined) => FRAMES.find(f => f.i
 export const SEASONAL_THEMES: SeasonalTitle[] = [
   { month: 10, id: 'th-halloween', emoji: '🎃', name: 'ハロウィンテーマ', desc: 'オレンジとむらさきの、ちょっとこわい夜', price: 400 },
   { month: 11, id: 'th-momiji', emoji: '🍁', name: 'もみじグラデ', desc: '黄色→オレンジ→赤の、秋の画面', price: 400 },
+  { month: 12, id: 'th-xmas', emoji: '🎄', name: 'クリスマスグラデ', desc: 'もみの木の緑→雪の白→サンタの赤', price: 400 },
 ];
 export const seasonalThemesThisMonth = () => SEASONAL_THEMES.filter(t => t.month === currentMonth());
 
