@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Volume2, RefreshCw, Star } from 'lucide-react';
 import { Button } from '../ui/Button';
@@ -104,6 +104,50 @@ export const WordPuzzle: React.FC = () => {
   const unplace = (c: Card) => {
     if (phase !== 'play') return;
     setPlaced(p => p.filter(x => x.id !== c.id)); setPool(p => [...p, c]); setMarks(null);
+  };
+
+  // ならべた後の並べかえ（子どもの声 2026-12-08「長押しで順番を移動できたら」）
+  // 長押し（0.3秒）か、指を少し動かすとつかむ → 指の下のカードと入れかわる。ただのタップは今までどおり「外す」。
+  const [dragId, setDragId] = useState<number | null>(null);
+  const press = useRef<{ id: number; x: number; y: number; timer: number; dragging: boolean } | null>(null);
+  const startDrag = () => {
+    const pr = press.current;
+    if (!pr || pr.dragging) return;
+    pr.dragging = true; setDragId(pr.id);
+    try { navigator.vibrate?.(15); } catch { /* 振動できない端末 */ }
+  };
+  const onCardDown = (e: React.PointerEvent<HTMLButtonElement>, c: Card) => {
+    if (phase !== 'play') return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    press.current = { id: c.id, x: e.clientX, y: e.clientY, timer: window.setTimeout(startDrag, 300), dragging: false };
+  };
+  const onCardMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const pr = press.current;
+    if (!pr) return;
+    if (!pr.dragging) {
+      if (Math.hypot(e.clientX - pr.x, e.clientY - pr.y) < 8) return;
+      clearTimeout(pr.timer); startDrag();
+    }
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-slot]') as HTMLElement | null;
+    if (!el) return;
+    const to = Number(el.dataset.slot);
+    setPlaced(p => {
+      const from = p.findIndex(x => x.id === pr.id);
+      if (from < 0 || from === to || to >= p.length) return p;
+      const n = [...p]; const [m] = n.splice(from, 1); n.splice(to, 0, m); return n;
+    });
+    setMarks(null);
+  };
+  const onCardUp = (c: Card) => {
+    const pr = press.current;
+    press.current = null; setDragId(null);
+    if (!pr) return;
+    clearTimeout(pr.timer);
+    if (!pr.dragging) unplace(c);   // 動かさずに離した＝タップ
+  };
+  const onCardCancel = () => {
+    if (press.current) clearTimeout(press.current.timer);
+    press.current = null; setDragId(null);
   };
 
   const finish = async (count: number) => {
@@ -292,8 +336,13 @@ export const WordPuzzle: React.FC = () => {
       {/* ならべる場所 */}
       <div style={{ minHeight: '84px', padding: '0.8rem', borderRadius: '16px', border: '2px dashed #94a3b8', background: '#f8fafc', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
         {placed.map((c, i) => (
-          <button key={c.id} onClick={() => unplace(c)}
-            style={{ ...cardStyle,
+          <button key={c.id} data-slot={i}
+            onPointerDown={e => onCardDown(e, c)} onPointerMove={onCardMove}
+            onPointerUp={() => onCardUp(c)} onPointerCancel={onCardCancel}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); unplace(c); } }}
+            onContextMenu={e => e.preventDefault()}
+            style={{ ...cardStyle, touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none',
+              ...(dragId === c.id ? { transform: 'scale(1.12)', boxShadow: '0 6px 16px rgba(0,0,0,0.25)', zIndex: 2, position: 'relative' } : {}),
               borderColor: phase === 'correct' ? 'var(--color-success)' : marks ? (marks[i] ? 'var(--color-success)' : '#ef4444') : '#0984e3',
               background: phase === 'correct' ? '#f0fdf4' : marks ? (marks[i] ? '#f0fdf4' : '#fef2f2') : '#eff6ff' }}>
             {c.id === 0 ? c.text.charAt(0).toUpperCase() + c.text.slice(1) : c.text}
@@ -306,7 +355,7 @@ export const WordPuzzle: React.FC = () => {
       </div>
 
       {phase === 'play' && marks && (
-        <p style={{ margin: 0, color: '#b91c1c', textAlign: 'center', fontWeight: 'bold' }}>おしい！ 赤いカードをタップして外して、ならべ直そう。</p>
+        <p style={{ margin: 0, color: '#b91c1c', textAlign: 'center', fontWeight: 'bold' }}>おしい！ 赤いカードをタップして外すか、長押しして動かして、ならべ直そう。</p>
       )}
       {phase === 'correct' && (
         <p style={{ margin: 0, color: 'var(--color-success)', textAlign: 'center', fontWeight: 'bold', fontSize: '1.3rem' }}>⭕ 正解！</p>

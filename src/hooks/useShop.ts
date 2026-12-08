@@ -15,13 +15,14 @@ export interface ShopState {
   equippedTheme: string | null;
   equippedFrame: string | null;   // 名前のわく色（ログイン画面）
   nameEmoji: string | null;       // 名前のうしろに出す絵文字＝持っている称号のid（2026-12-01）
+  hidden: string[];               // 「しまった」もの（持ち物の一覧から外す。ポイントはもどらない・いつでも無料で出せる。子どもの声 2026-12-08）
   bgImage: string | null;   // 持っている背景写真（1枚だけ。けしても消えない）
   bgOn: boolean;            // いま背景を使っているか（つけ外しは無料）
   bgSetAt: number;          // 写真を登録した時刻。先生のリセットより古ければ消える
   bgClearedAt: number;      // 先生がリセットした時刻（DB側から降ってくる）
 }
 
-const EMPTY: ShopState = { spent: 0, donated: 0, owned: [], equippedTitle: null, equippedTheme: null, equippedFrame: null, nameEmoji: null, bgImage: null, bgOn: false, bgSetAt: 0, bgClearedAt: 0 };
+const EMPTY: ShopState = { spent: 0, donated: 0, owned: [], equippedTitle: null, equippedTheme: null, equippedFrame: null, nameEmoji: null, hidden: [], bgImage: null, bgOn: false, bgSetAt: 0, bgClearedAt: 0 };
 
 const keyFor = (id: string) => `shop_${id}`;
 
@@ -87,6 +88,21 @@ export const useShop = () => {
   const setNameEmoji = useCallback((id: string | null) => {
     if (!studentId) return;
     const next = { ...readShop(studentId), nameEmoji: id };
+    writeShop(studentId, next); setShop(next);
+  }, [studentId]);
+
+  // しまう／出す。しまうときは、つけていたらはずす
+  const setHidden = useCallback((id: string, hide: boolean) => {
+    if (!studentId) return;
+    const cur = readShop(studentId);
+    const hidden = hide ? Array.from(new Set([...(cur.hidden || []), id])) : (cur.hidden || []).filter(x => x !== id);
+    const next: ShopState = { ...cur, hidden };
+    if (hide) {
+      if (next.equippedTitle === id) next.equippedTitle = null;
+      if (next.equippedTheme === id) next.equippedTheme = null;
+      if (next.equippedFrame === id) next.equippedFrame = null;
+      if (next.nameEmoji === id) next.nameEmoji = null;
+    }
     writeShop(studentId, next); setShop(next);
   }, [studentId]);
 
@@ -160,5 +176,5 @@ export const useShop = () => {
     return true;
   }, [studentId, totalPoints]);
 
-  return { shop, balance, totalPoints, buy, equipTitle, setNameEmoji, equipTheme, equipFrame, setBackgroundImage, setBackgroundOn, clearBackground, donate };
+  return { shop, balance, totalPoints, buy, equipTitle, setNameEmoji, setHidden, equipTheme, equipFrame, setBackgroundImage, setBackgroundOn, clearBackground, donate };
 };

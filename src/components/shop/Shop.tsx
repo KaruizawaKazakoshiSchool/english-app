@@ -51,7 +51,7 @@ const compressImage = async (file: File): Promise<Blob> => {
 
 export const Shop: React.FC = () => {
   const navigate = useNavigate();
-  const { shop, balance, buy, equipTitle, setNameEmoji, equipTheme, equipFrame, setBackgroundImage, setBackgroundOn } = useShop();
+  const { shop, balance, buy, equipTitle, setNameEmoji, setHidden, equipTheme, equipFrame, setBackgroundImage, setBackgroundOn } = useShop();
   const { salePercent, saleLabel } = useAppSettings();
   const [tab, setTab] = useState<Tab>('title');
   // 「持っているものだけ」表示（子どもの声 2026-10-17「自分がもう持ってるものの枠が欲しい。いちいち探すの大変」）
@@ -79,6 +79,14 @@ export const Shop: React.FC = () => {
   const studentId = localStorage.getItem('studentId');
 
   const owned = (id: string) => shop.owned.includes(id);
+  // しまったもの（子どもの声 2026-12-08「持っているものを手放せるように」）。ポイントはもどらない・いつでも無料で出せる
+  const isHidden = (id: string) => (shop.hidden || []).includes(id);
+  const shown = (id: string) => owned(id) && !isHidden(id);
+  const hiddenCount = (shop.hidden || []).filter(owned).length;
+  const handleHide = (item: ShopItem) => {
+    if (!window.confirm(`「${item.name}」を しまう？\n持ち物の一覧から 見えなくなるよ。ポイントは もどらないけど、「持っているものだけ」を外すと いつでも無料で 出せるよ。`)) return;
+    setHidden(item.id, true);
+  };
 
   const handleBuy = async (item: ShopItem) => {
     const price = Math.max(1, Math.round(item.price * (100 - salePercent) / 100));
@@ -90,9 +98,9 @@ export const Shop: React.FC = () => {
   const bgUnlocked = shop.owned.includes(BG_UNLOCK_ID);
   // タブごとに 持っている数（「持っているものだけ」で何も出ないとき、どのタブにあるか分かるように）
   const ownedCount = {
-    title: [...TITLES, ...SEASONAL_TITLES].filter(t => owned(t.id)).length,
-    theme: [...THEMES, ...SEASONAL_THEMES].filter(t => owned(t.id)).length,
-    frame: FRAMES.filter(f => owned(f.id)).length,
+    title: [...TITLES, ...SEASONAL_TITLES].filter(t => shown(t.id)).length,
+    theme: [...THEMES, ...SEASONAL_THEMES].filter(t => shown(t.id)).length,
+    frame: FRAMES.filter(f => shown(f.id)).length,
   };
 
   const handleUpload = async (file: File) => {
@@ -137,6 +145,7 @@ export const Shop: React.FC = () => {
   const ItemCard: React.FC<{ item: ShopItem; equipped: boolean; onEquip: () => void; onUnequip: () => void; onPreview?: () => void; previewing?: boolean }> =
     ({ item, equipped, onEquip, onUnequip, onPreview, previewing }) => {
       const has = owned(item.id);
+      const hid = has && isHidden(item.id);
       const price = priceOf(item.price);
       const canBuy = balance >= price;
       return (
@@ -146,9 +155,20 @@ export const Shop: React.FC = () => {
             <div style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>{item.name} {equipped && <span style={{ fontSize: '0.8rem', color: 'var(--color-success)' }}>（つけてる）</span>}{previewing && <span style={{ fontSize: '0.8rem', color: 'var(--color-primary)' }}>（おためし中）</span>}</div>
             <div style={{ fontSize: '0.85rem', color: '#666' }}>{item.desc}</div>
             {/* 持っているものも 値段がわかるように（子どもの声 2026-11-30） */}
-            {has && <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>ねだん ⭐{item.price}</div>}
+            {has && (
+              <div style={{ fontSize: '0.8rem', color: '#94a3b8', display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <span>ねだん ⭐{item.price}</span>
+                {!hid && (
+                  <button onClick={() => handleHide(item)}
+                    style={{ border: 'none', background: 'none', padding: 0, color: '#94a3b8', textDecoration: 'underline', cursor: 'pointer', fontSize: '0.8rem' }}>
+                    しまう
+                  </button>
+                )}
+                {hid && <span>（しまってあるよ）</span>}
+              </div>
+            )}
           </div>
-          {onPreview && !equipped && (
+          {onPreview && !equipped && !hid && (
             <Button variant="outline" onClick={onPreview} style={{ fontSize: '0.8rem', padding: '0.45rem 0.8rem' }}>
               {previewing ? 'やめる' : '👀 おためし'}
             </Button>
@@ -160,6 +180,8 @@ export const Shop: React.FC = () => {
               {salePercent > 0 && <span style={{ textDecoration: 'line-through', opacity: 0.6, marginRight: '0.3rem', fontSize: '0.8rem' }}>{item.price}</span>}
               ⭐{price}
             </button>
+          ) : hid ? (
+            <Button variant="outline" onClick={() => setHidden(item.id, false)} style={{ fontSize: '0.85rem', padding: '0.5rem 1rem' }}>出す</Button>
           ) : equipped ? (
             <Button variant="outline" onClick={onUnequip} style={{ fontSize: '0.85rem', padding: '0.5rem 1rem' }}>はずす</Button>
           ) : (
@@ -207,6 +229,11 @@ export const Shop: React.FC = () => {
           持っているものだけ 見る
         </label>
       )}
+      {tab !== 'bg' && onlyOwned && hiddenCount > 0 && (
+        <div style={{ textAlign: 'center', fontSize: '0.85rem', color: '#94a3b8' }}>
+          しまってあるものが {hiddenCount}こ あるよ（「持っているものだけ」を外すと、出せるよ）
+        </div>
+      )}
       {tab !== 'bg' && onlyOwned && ownedCount[tab] === 0 && (
         <div style={{ textAlign: 'center', padding: '1rem', color: '#64748b', background: 'rgba(255,255,255,0.8)', borderRadius: '12px' }}>
           この ページで 持っているものは まだないよ。
@@ -231,7 +258,7 @@ export const Shop: React.FC = () => {
           </div>
           {/* 名前のうしろの絵文字：持っている称号から1つ選ぶ（無料。2026-12-01） */}
           {(() => {
-            const mine = [...SEASONAL_TITLES, ...TITLES].filter(t => owned(t.id));
+            const mine = [...SEASONAL_TITLES, ...TITLES].filter(t => shown(t.id));
             if (mine.length === 0) return null;
             const btn = (active: boolean): React.CSSProperties => ({
               padding: '0.35rem 0.7rem', borderRadius: '999px', cursor: 'pointer', fontSize: '1.3rem', lineHeight: 1.2,
@@ -251,10 +278,10 @@ export const Shop: React.FC = () => {
             );
           })()}
           {/* 今月限定：その月だけ買える。買ったものは月が変わっても持ったまま */}
-          {(!onlyOwned || seasonalThisMonth().some(t => owned(t.id))) && (
+          {(!onlyOwned || seasonalThisMonth().some(t => shown(t.id))) && (
           <div style={{ border: '2px dashed var(--color-accent)', borderRadius: '14px', padding: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
             <div style={{ fontWeight: 'bold', textAlign: 'center' }}>🗓️ {currentMonth()}月だけの 限定称号</div>
-            {seasonalThisMonth().filter(t => !onlyOwned || owned(t.id)).map(t => (
+            {seasonalThisMonth().filter(t => !onlyOwned || shown(t.id)).map(t => (
               <ItemCard key={t.id} item={t} equipped={shop.equippedTitle === t.id}
                 previewing={previewTitle === t.id}
                 onPreview={() => setPreviewTitle(prev => prev === t.id ? null : t.id)}
@@ -263,13 +290,13 @@ export const Shop: React.FC = () => {
             <div style={{ fontSize: '0.8rem', color: '#94a3b8', textAlign: 'center' }}>来月は ちがう称号が 出るよ。手に入れたものは ずっと使えるよ</div>
           </div>
           )}
-          {SEASONAL_TITLES.filter(t => t.month !== currentMonth() && owned(t.id)).map(t => (
+          {SEASONAL_TITLES.filter(t => t.month !== currentMonth() && owned(t.id) && (!onlyOwned || !isHidden(t.id))).map(t => (
             <ItemCard key={t.id} item={{ ...t, desc: `${t.month}月の限定称号（持っているよ）` }} equipped={shop.equippedTitle === t.id}
               previewing={previewTitle === t.id}
               onPreview={() => setPreviewTitle(prev => prev === t.id ? null : t.id)}
               onEquip={() => { setPreviewTitle(null); equipTitle(t.id); }} onUnequip={() => equipTitle(null)} />
           ))}
-          {TITLES.filter(t => !onlyOwned || owned(t.id)).map(t => (
+          {TITLES.filter(t => !onlyOwned || shown(t.id)).map(t => (
             <ItemCard key={t.id} item={t} equipped={shop.equippedTitle === t.id}
               previewing={previewTitle === t.id}
               onPreview={() => setPreviewTitle(prev => prev === t.id ? null : t.id)}
@@ -289,10 +316,10 @@ export const Shop: React.FC = () => {
             </div>
           )}
           {/* 今月だけの着せ替え（買ったものは月が変わっても使える） */}
-          {seasonalThemesThisMonth().filter(t => !onlyOwned || owned(t.id)).length > 0 && (
+          {seasonalThemesThisMonth().filter(t => !onlyOwned || shown(t.id)).length > 0 && (
             <div style={{ border: '2px dashed var(--color-accent)', borderRadius: '14px', padding: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               <div style={{ fontWeight: 'bold', textAlign: 'center' }}>🗓️ {currentMonth()}月だけの 限定着せ替え</div>
-              {seasonalThemesThisMonth().filter(t => !onlyOwned || owned(t.id)).map(t => (
+              {seasonalThemesThisMonth().filter(t => !onlyOwned || shown(t.id)).map(t => (
                 <ItemCard key={t.id} item={t} equipped={shop.equippedTheme === t.id}
                   previewing={previewTheme === t.id}
                   onPreview={() => setPreviewTheme(prev => prev === t.id ? null : t.id)}
@@ -301,13 +328,13 @@ export const Shop: React.FC = () => {
               <div style={{ fontSize: '0.8rem', color: '#94a3b8', textAlign: 'center' }}>手に入れたものは ずっと使えるよ</div>
             </div>
           )}
-          {SEASONAL_THEMES.filter(t => t.month !== currentMonth() && owned(t.id)).map(t => (
+          {SEASONAL_THEMES.filter(t => t.month !== currentMonth() && owned(t.id) && (!onlyOwned || !isHidden(t.id))).map(t => (
             <ItemCard key={t.id} item={{ ...t, desc: `${t.month}月の限定着せ替え（持っているよ）` }} equipped={shop.equippedTheme === t.id}
               previewing={previewTheme === t.id}
               onPreview={() => setPreviewTheme(prev => prev === t.id ? null : t.id)}
               onEquip={() => { setPreviewTheme(null); equipTheme(t.id); }} onUnequip={() => equipTheme(null)} />
           ))}
-          {THEMES.filter(t => !onlyOwned || owned(t.id)).map(t => (
+          {THEMES.filter(t => !onlyOwned || shown(t.id)).map(t => (
             <ItemCard key={t.id} item={t} equipped={shop.equippedTheme === t.id}
               previewing={previewTheme === t.id}
               onPreview={() => setPreviewTheme(prev => prev === t.id ? null : t.id)}
@@ -336,7 +363,7 @@ export const Shop: React.FC = () => {
               {previewFrame ? `${findFrame(previewFrame)?.name} を おためし中` : 'いまの 見え方'}
             </div>
           </div>
-          {FRAMES.filter(f => !onlyOwned || owned(f.id)).map(f => (
+          {FRAMES.filter(f => !onlyOwned || shown(f.id)).map(f => (
             <ItemCard key={f.id} item={f} equipped={shop.equippedFrame === f.id}
               previewing={previewFrame === f.id}
               onPreview={() => setPreviewFrame(prev => prev === f.id ? null : f.id)}
