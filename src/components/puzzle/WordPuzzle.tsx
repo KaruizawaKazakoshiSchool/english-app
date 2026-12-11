@@ -5,6 +5,7 @@ import { Button } from '../ui/Button';
 import { usePoints } from '../../hooks/usePoints';
 import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis';
 import { wordForSpeech } from '../../lib/wordSound';
+import { recordActivity } from '../../lib/activityLog';
 import { currentIsTrial } from '../../lib/trial';
 import { PUZZLE_UNITS, toCards, type PuzzleSentence, type PuzzleUnit } from './puzzleData';
 
@@ -91,6 +92,7 @@ export const WordPuzzle: React.FC = () => {
     if (!unit) return;
     const qs = shuffle(unit.sentences).slice(0, QUESTIONS);
     setLevel(lv); setQuestions(qs); setQIndex(0); setFirstTry(0); setEarned(null);
+    recordActivity(`🧩 ことばパズル（${unit.grade}年 Unit ${unit.id.replace(/^g\d-u/, '')}）・${LEVEL_JA[lv]}`);
     setup(qs[0], lv);
   };
 

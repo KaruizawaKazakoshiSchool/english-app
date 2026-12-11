@@ -1,3 +1,4 @@
+import { recordActivity } from '../../../lib/activityLog';
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { useAppSettings } from '../../../hooks/useAppSettings';
@@ -385,6 +386,7 @@ export const AIAssistant: React.FC = () => {
       title: opts?.title || base.title,
     };
     setActiveScenario(scenario);
+    recordActivity(`🤖 AI英会話「${scenario.title}」`);   // さっき やったこと に中身まで出す
     activeOptsRef.current = opts;
     setMode(selectedMode);
     setPendingFreetalk(false);

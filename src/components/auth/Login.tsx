@@ -4,7 +4,7 @@ import { STUDENTS } from '../../data/students';
 import { pullFromSupabase, pushToSupabase } from '../../lib/sync';
 import { supabase } from '../../lib/supabase';
 import { checkStaffPin } from '../../lib/aiProxy';
-import { findFrame, findTitle } from '../../data/shopItems';
+import { findFrame, findTitle, frameBorder } from '../../data/shopItems';
 import { RecentUpdates } from './RecentUpdates';
 import { GUEST_ID, GUEST_NAME, resetGuestData } from '../../lib/trial';
 import { IS_DEMO, DEMO_START_POINTS } from '../../lib/demo';
@@ -191,9 +191,7 @@ export const Login: React.FC = () => {
               boxShadow: 'var(--shadow-sm)',
               transition: 'transform 0.2s, box-shadow 0.2s',
               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.3rem',
-              ...(frameById[student.id] === 'rainbow'
-                ? { border: '4px solid transparent', borderImage: 'linear-gradient(90deg,#f87171,#fbbf24,#34d399,#60a5fa,#a78bfa) 1' }
-                : frameById[student.id] ? { border: `4px solid ${frameById[student.id]}` } : {}),
+              ...frameBorder(frameById[student.id]),
             }}
             onClick={() => handleLogin(student.id, student.name)}
             onMouseOver={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = 'var(--shadow-md)'; }}

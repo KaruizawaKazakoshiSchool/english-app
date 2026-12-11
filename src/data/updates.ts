@@ -11,9 +11,28 @@ export interface AppUpdate {
   date: string;        // 'YYYY-MM-DD'
   text: string;
   fromVoice?: boolean;
+  kind?: UpdateKind;   // 書かなければ文から自動で決める（kindOf）
 }
 
+// 種類ごとに分けて見られるように（子どもの声 2026-12-11「最近の更新、種類ごとで分けたら？」）
+export type UpdateKind = 'shop' | 'learn' | 'fix';
+export const UPDATE_KINDS: { kind: UpdateKind; label: string }[] = [
+  { kind: 'shop', label: '🛍️ ショップ・町' },
+  { kind: 'learn', label: '✨ ふえた・新しい' },
+  { kind: 'fix', label: '🔧 なおした・使いやすく' },
+];
+const SHOP_WORDS = /ショップ|称号|着せ替え|テーマ|グラデ|わく|背景|しまう|ねだん|みんなの木|みんなの町|セール|絵文字/;
+const NEW_WORDS = /ふえた|ふえる|できたよ|新しい|はじまった/;
+export const kindOf = (u: AppUpdate): UpdateKind =>
+  u.kind ?? (SHOP_WORDS.test(u.text) ? 'shop' : NEW_WORDS.test(u.text) ? 'learn' : 'fix');
+
 export const UPDATES: AppUpdate[] = [
+  { date: '2026-12-11', text: '🖼️ 背景の写真を、買う前に「おためし」できるようになったよ。大きさと位置も 自分で 変えられるよ（無料）', fromVoice: true },
+  { date: '2026-12-11', text: '🖼 名前のわくが 6こ ふえたよ。月ごとの 限定わくも できたよ（12月は クリスマスのわく）', fromVoice: true },
+  { date: '2026-12-11', text: '📝 ふりかえりを 書きかけで ほかの画面に行っても、30分は 消えずに のこるよ', fromVoice: true },
+  { date: '2026-12-11', text: '🕒 ふりかえりの「さっき やったこと」に、どのUnitの AI英会話・ことばパズルかも 出るよ', fromVoice: true },
+  { date: '2026-12-11', text: '📰 「最近の更新」を「もっと見る」で、種類ごとに 分けて見られるよ', fromVoice: true },
+  { date: '2026-12-11', text: '📦 ショップに「そうこ」ができたよ。しまったものが すぐ分かって、その場で 出せるよ', fromVoice: true },
   { date: '2026-12-09', text: '🧩 ことばパズルで、ならべたカードを 長押しして 動かせるようになったよ（タップすると 今までどおり 外れるよ）', fromVoice: true },
   { date: '2026-12-09', text: '🦝 ショップの称号に「Red Panda（レッサーパンダ）」が ふえたよ', fromVoice: true },
   { date: '2026-12-09', text: '📦 持っているものを「しまう」ことが できるようになったよ（ポイントは もどらないけど、いつでも 出せるよ）', fromVoice: true },

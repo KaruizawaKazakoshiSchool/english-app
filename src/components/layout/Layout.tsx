@@ -8,6 +8,7 @@ import { useShop } from '../../hooks/useShop';
 import { findTitle } from '../../data/shopItems';
 import { GlobalLockScreen } from '../ui/GlobalLockScreen';
 import { recordActivity, labelForHash } from '../../lib/activityLog';
+import { applyBodyBackground } from '../../lib/bgStyle';
 import { stages } from '../../data/stages';
 import { FeedbackButton } from '../ui/FeedbackButton';
 import { SpendGate } from '../ui/SpendGate';
@@ -55,21 +56,12 @@ export const Layout: React.FC = () => {
     // グラデーションのテーマ（背景写真をつけているときは写真が勝つ）
     const gradientTheme = !!shop.equippedTheme && getComputedStyle(root).getPropertyValue('--theme-gradient').trim() !== '';
     document.body.classList.toggle('has-theme-gradient', gradientTheme && !(shop.bgImage && shop.bgOn));
-    if (shop.bgImage && shop.bgOn) {
-      // 白の半透明オーバーレイで文字の可読性を確保
-      document.body.style.backgroundImage =
-        `linear-gradient(rgba(255,255,255,0.82), rgba(255,255,255,0.82)), url("${shop.bgImage}")`;
-      document.body.style.backgroundSize = 'cover';
-      document.body.style.backgroundPosition = 'center';
-      document.body.style.backgroundAttachment = 'fixed';
-    } else {
-      document.body.style.backgroundImage = '';
-    }
+    applyBodyBackground(shop.bgImage && shop.bgOn ? shop.bgImage : null, shop.bgFit);
     return () => {
       root.dataset.theme = '';
-      document.body.style.backgroundImage = '';
+      applyBodyBackground(null);
     };
-  }, [shop.equippedTheme, shop.bgImage, shop.bgOn]);
+  }, [shop.equippedTheme, shop.bgImage, shop.bgOn, shop.bgFit]);
 
   const title = findTitle(shop.equippedTitle);   // 名前の上に小さく出す（子どもの声 2026-10-09）
 

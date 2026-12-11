@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useShop } from '../../hooks/useShop';
 import { Button } from '../ui/Button';
 import { ArrowLeft, Star } from 'lucide-react';
-import { SEASONAL_THEMES, seasonalThemesThisMonth, findTheme, findTitle, FRAMES, findFrame, TITLES, THEMES, SEASONAL_TITLES, seasonalThisMonth, currentMonth, BG_PRICE, BG_REPLACE_PRICE, BG_UNLOCK_ID, BG_MAX_INPUT_MB, BG_MAX_STORED_KB, type ShopItem } from '../../data/shopItems';
+import { applyBodyBackground, DEFAULT_FIT, type BgFit } from '../../lib/bgStyle';
+import { SEASONAL_THEMES, seasonalThemesThisMonth, findTheme, findTitle, FRAMES, SEASONAL_FRAMES, seasonalFramesThisMonth, frameBorder, findFrame, TITLES, THEMES, SEASONAL_TITLES, seasonalThisMonth, currentMonth, BG_PRICE, BG_REPLACE_PRICE, BG_UNLOCK_ID, BG_MAX_INPUT_MB, BG_MAX_STORED_KB, type ShopItem } from '../../data/shopItems';
 import { supabase } from '../../lib/supabase';
 import { ensureSpendAllowed } from '../../lib/spendPin';
 import { SpendLockedNotice } from '../ui/SpendGate';
@@ -51,7 +52,7 @@ const compressImage = async (file: File): Promise<Blob> => {
 
 export const Shop: React.FC = () => {
   const navigate = useNavigate();
-  const { shop, balance, buy, equipTitle, setNameEmoji, setHidden, equipTheme, equipFrame, setBackgroundImage, setBackgroundOn } = useShop();
+  const { shop, balance, buy, equipTitle, setNameEmoji, setHidden, equipTheme, equipFrame, setBackgroundImage, setBackgroundOn, setBackgroundFit } = useShop();
   const { salePercent, saleLabel } = useAppSettings();
   const [tab, setTab] = useState<Tab>('title');
   // 「持っているものだけ」表示（子どもの声 2026-10-17「自分がもう持ってるものの枠が欲しい。いちいち探すの大変」）
@@ -84,7 +85,7 @@ export const Shop: React.FC = () => {
   const shown = (id: string) => owned(id) && !isHidden(id);
   const hiddenCount = (shop.hidden || []).filter(owned).length;
   const handleHide = (item: ShopItem) => {
-    if (!window.confirm(`「${item.name}」を しまう？\n持ち物の一覧から 見えなくなるよ。ポイントは もどらないけど、「持っているものだけ」を外すと いつでも無料で 出せるよ。`)) return;
+    if (!window.confirm(`「${item.name}」を しまう？\n持ち物の一覧から 見えなくなるよ。ポイントは もどらないけど、「📦 そうこ」から いつでも無料で 出せるよ。`)) return;
     setHidden(item.id, true);
   };
 
@@ -100,10 +101,43 @@ export const Shop: React.FC = () => {
   const ownedCount = {
     title: [...TITLES, ...SEASONAL_TITLES].filter(t => shown(t.id)).length,
     theme: [...THEMES, ...SEASONAL_THEMES].filter(t => shown(t.id)).length,
-    frame: FRAMES.filter(f => shown(f.id)).length,
+    frame: [...FRAMES, ...SEASONAL_FRAMES].filter(f => shown(f.id)).length,
   };
 
-  const handleUpload = async (file: File) => {
+  // 背景の おためし（買う前に 画面に敷いてみる）と 大きさ・位置の調整（子どもの声 2026-12-11）
+  const [pending, setPending] = useState<{ file: File; url: string } | null>(null);
+  const [adjusting, setAdjusting] = useState(false);
+  const [fitDraft, setFitDraft] = useState<BgFit>(DEFAULT_FIT);
+  const startPreview = (file: File) => {
+    if (file.size > BG_MAX_INPUT_MB * 1024 * 1024) {
+      setUploadMsg(`この写真は大きすぎるよ（${BG_MAX_INPUT_MB}MBまで）。ちがう写真を選んでね`);
+      setTimeout(() => setUploadMsg(''), 6000); return;
+    }
+    if (pending) URL.revokeObjectURL(pending.url);
+    setAdjusting(false);
+    setPending({ file, url: URL.createObjectURL(file) });
+    setFitDraft(DEFAULT_FIT);
+  };
+  const cancelPreview = () => {
+    setPending(p => { if (p) URL.revokeObjectURL(p.url); return null; });
+    setAdjusting(false);
+  };
+  useEffect(() => {
+    const url = pending?.url ?? (adjusting ? shop.bgImage : null);
+    if (!url) return;
+    document.body.classList.remove('has-theme-gradient');
+    applyBodyBackground(url, fitDraft);
+    return () => {
+      const root = document.documentElement;
+      const on = !!(shop.bgImage && shop.bgOn);
+      applyBodyBackground(on ? shop.bgImage : null, shop.bgFit);
+      const grad = getComputedStyle(root).getPropertyValue('--theme-gradient').trim() !== '';
+      document.body.classList.toggle('has-theme-gradient', grad && !!root.dataset.theme && !on);
+    };
+  }, [pending, adjusting, fitDraft, shop.bgImage, shop.bgOn, shop.bgFit]);
+  useEffect(() => { if (tab !== 'bg') cancelPreview(); }, [tab]);
+
+  const handleUpload = async (file: File, fit?: BgFit) => {
     if (!supabase || !studentId) return;
     // 大きすぎる写真はそもそも受け取らない（読み込みで固まるのを防ぐ）
     if (file.size > BG_MAX_INPUT_MB * 1024 * 1024) {
@@ -130,6 +164,7 @@ export const Shop: React.FC = () => {
       if (error) throw error;
       const { data } = supabase.storage.from('backgrounds').getPublicUrl(path);
       const ok = setBackgroundImage(`${data.publicUrl}?t=${Date.now()}`);
+      if (ok) { setBackgroundFit(fit && fit.size ? fit : fit && (fit.x !== 50 || fit.y !== 50) ? fit : null); cancelPreview(); }
       setUploadMsg(ok ? (replacing ? '新しい写真に 買い直したよ！🎉' : '背景を 変えたよ！🎉') : 'ポイントが 足りなかった…');
     } catch (e) {
       setUploadMsg('アップロードできなかった…もう一度試してね');
@@ -229,10 +264,25 @@ export const Shop: React.FC = () => {
           持っているものだけ 見る
         </label>
       )}
-      {tab !== 'bg' && onlyOwned && hiddenCount > 0 && (
-        <div style={{ textAlign: 'center', fontSize: '0.85rem', color: '#94a3b8' }}>
-          しまってあるものが {hiddenCount}こ あるよ（「持っているものだけ」を外すと、出せるよ）
-        </div>
+      {/* 📦 倉庫：しまったものが すぐ分かる・その場で出せる（子どもの声 2026-12-11） */}
+      {hiddenCount > 0 && (
+        <details style={{ background: 'white', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '0.5rem 0.8rem' }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 'bold', color: '#475569' }}>📦 そうこ（しまってあるもの {hiddenCount}こ）</summary>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.5rem' }}>
+            {(shop.hidden || []).filter(owned).map(id => {
+              const it = findTitle(id) || findTheme(id) || findFrame(id);
+              if (!it) return null;
+              return (
+                <div key={id} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                  <span style={{ fontSize: '1.4rem' }}>{it.emoji}</span>
+                  <span style={{ flex: 1 }}>{it.name}</span>
+                  <Button variant="outline" onClick={() => setHidden(id, false)} style={{ fontSize: '0.8rem', padding: '0.3rem 0.8rem' }}>出す</Button>
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.4rem' }}>しまうと、「持っているものだけ」と 名前のうしろの絵文字の候補が すっきりするよ</div>
+        </details>
       )}
       {tab !== 'bg' && onlyOwned && ownedCount[tab] === 0 && (
         <div style={{ textAlign: 'center', padding: '1rem', color: '#64748b', background: 'rgba(255,255,255,0.8)', borderRadius: '12px' }}>
@@ -353,9 +403,7 @@ export const Shop: React.FC = () => {
               display: 'inline-block', padding: '0.6rem 1.4rem', borderRadius: '10px', fontWeight: 'bold', color: 'white',
               background: 'var(--color-primary)',
               border: '4px solid transparent',
-              ...(findFrame(previewFrame || shop.equippedFrame)?.color === 'rainbow'
-                ? { borderImage: 'linear-gradient(90deg,#f87171,#fbbf24,#34d399,#60a5fa,#a78bfa) 1' }
-                : findFrame(previewFrame || shop.equippedFrame) ? { borderColor: findFrame(previewFrame || shop.equippedFrame)!.color } : {}),
+              ...frameBorder(findFrame(previewFrame || shop.equippedFrame)?.color),
             }}>
               {localStorage.getItem('studentName') || 'ゲスト'}
             </span>
@@ -363,6 +411,25 @@ export const Shop: React.FC = () => {
               {previewFrame ? `${findFrame(previewFrame)?.name} を おためし中` : 'いまの 見え方'}
             </div>
           </div>
+          {/* 今月だけの わく（買ったものは月が変わっても使える） */}
+          {seasonalFramesThisMonth().filter(f => !onlyOwned || shown(f.id)).length > 0 && (
+            <div style={{ border: '2px dashed var(--color-accent)', borderRadius: '14px', padding: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+              <div style={{ fontWeight: 'bold', textAlign: 'center' }}>🗓️ {currentMonth()}月だけの 限定わく</div>
+              {seasonalFramesThisMonth().filter(f => !onlyOwned || shown(f.id)).map(f => (
+                <ItemCard key={f.id} item={f} equipped={shop.equippedFrame === f.id}
+                  previewing={previewFrame === f.id}
+                  onPreview={() => setPreviewFrame(prev => prev === f.id ? null : f.id)}
+                  onEquip={() => { setPreviewFrame(null); equipFrame(f.id); }} onUnequip={() => equipFrame(null)} />
+              ))}
+              <div style={{ fontSize: '0.8rem', color: '#94a3b8', textAlign: 'center' }}>来月は ちがう わくが 出るよ。手に入れたものは ずっと使えるよ</div>
+            </div>
+          )}
+          {SEASONAL_FRAMES.filter(f => f.month !== currentMonth() && owned(f.id) && (!onlyOwned || !isHidden(f.id))).map(f => (
+            <ItemCard key={f.id} item={{ ...f, desc: `${f.month}月の限定わく（持っているよ）` }} equipped={shop.equippedFrame === f.id}
+              previewing={previewFrame === f.id}
+              onPreview={() => setPreviewFrame(prev => prev === f.id ? null : f.id)}
+              onEquip={() => { setPreviewFrame(null); equipFrame(f.id); }} onUnequip={() => equipFrame(null)} />
+          ))}
           {FRAMES.filter(f => !onlyOwned || shown(f.id)).map(f => (
             <ItemCard key={f.id} item={f} equipped={shop.equippedFrame === f.id}
               previewing={previewFrame === f.id}
@@ -394,7 +461,7 @@ export const Shop: React.FC = () => {
           )}
 
           <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }}
-            onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f); e.currentTarget.value = ''; }} />
+            onChange={e => { const f = e.target.files?.[0]; if (f) startPreview(f); e.currentTarget.value = ''; }} />
 
           {/* もっている人：まず「つける／けす」を大きく出す（ここが要望の中心） */}
           {bgUnlocked && shop.bgImage && (
@@ -417,13 +484,59 @@ export const Shop: React.FC = () => {
           )}
 
           {!shop.bgImage && (
-            <Button onClick={() => fileRef.current?.click()} disabled={uploading || (!bgUnlocked && balance < BG_PRICE)}>
-              {uploading ? 'アップロード中…' : bgUnlocked ? '📷 写真を選ぶ（無料）' : `📷 写真を選ぶ（${BG_PRICE}P）`}
+            !pending && (
+            <Button onClick={() => fileRef.current?.click()} disabled={uploading}>
+              {uploading ? 'アップロード中…' : '📷 写真を選んで おためし（まだ ポイントは 使わないよ）'}
             </Button>
+            )
           )}
 
           {!shop.bgImage && !bgUnlocked && balance < BG_PRICE && (
             <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>あと {BG_PRICE - balance}P たまったら 手に入れられるよ</div>
+          )}
+
+          {(pending || adjusting) && (
+            <div style={{ border: '2px dashed var(--color-primary)', borderRadius: '14px', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.7rem', background: 'rgba(255,255,255,0.9)' }}>
+              <div style={{ fontWeight: 'bold', color: 'var(--color-primary)' }}>
+                {pending ? '👀 おためし中：画面の 背景が こうなるよ' : '📐 大きさ・位置を 調整中'}
+              </div>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', fontSize: '0.9rem' }}>
+                <span>大きさ：{fitDraft.size ? `${fitDraft.size}%` : '画面いっぱい'}</span>
+                <input type="range" min={30} max={300} step={5} value={fitDraft.size ?? 100}
+                  onChange={e => setFitDraft(f => ({ ...f, size: Number(e.target.value) }))} />
+              </label>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', fontSize: '0.9rem' }}>
+                <span>横の位置（左 ↔ 右）</span>
+                <input type="range" min={0} max={100} value={fitDraft.x}
+                  onChange={e => setFitDraft(f => ({ ...f, x: Number(e.target.value) }))} />
+              </label>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', fontSize: '0.9rem' }}>
+                <span>たての位置（上 ↔ 下）</span>
+                <input type="range" min={0} max={100} value={fitDraft.y}
+                  onChange={e => setFitDraft(f => ({ ...f, y: Number(e.target.value) }))} />
+              </label>
+              <Button variant="outline" onClick={() => setFitDraft(DEFAULT_FIT)} style={{ fontSize: '0.85rem' }}>↩️ 画面いっぱいに もどす</Button>
+              <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                {pending ? (() => {
+                  const cost = shop.bgImage ? BG_REPLACE_PRICE : bgUnlocked ? 0 : BG_PRICE;
+                  return (
+                    <Button onClick={() => handleUpload(pending.file, fitDraft)} disabled={uploading || balance < cost}>
+                      {uploading ? 'アップロード中…' : cost > 0 ? `✅ この写真に する（${cost}P）` : '✅ この写真に する（無料）'}
+                    </Button>
+                  );
+                })() : (
+                  <Button onClick={() => { setBackgroundFit(fitDraft.size || fitDraft.x !== 50 || fitDraft.y !== 50 ? fitDraft : null); setAdjusting(false); if (!shop.bgOn) setBackgroundOn(true); }}>
+                    ✅ この大きさに する
+                  </Button>
+                )}
+                <Button variant="outline" onClick={cancelPreview}>やめる</Button>
+              </div>
+              {pending && balance < (shop.bgImage ? BG_REPLACE_PRICE : bgUnlocked ? 0 : BG_PRICE) && (
+                <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
+                  あと {(shop.bgImage ? BG_REPLACE_PRICE : bgUnlocked ? 0 : BG_PRICE) - balance}P たまったら この写真に できるよ
+                </div>
+              )}
+            </div>
           )}
 
           {uploadMsg && <div style={{ fontWeight: 'bold', color: 'var(--color-success)' }}>{uploadMsg}</div>}
@@ -439,9 +552,16 @@ export const Shop: React.FC = () => {
                   </div>
                 )}
               </div>
-              <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={uploading || balance < BG_REPLACE_PRICE}>
-                {uploading ? 'アップロード中…' : `📷 新しい写真に 買い直す（${BG_REPLACE_PRICE}P）`}
-              </Button>
+              {!pending && !adjusting && (
+                <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <Button variant="outline" onClick={() => { setFitDraft(shop.bgFit || DEFAULT_FIT); setAdjusting(true); }}>
+                    📐 大きさ・位置を 変える（無料）
+                  </Button>
+                  <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={uploading}>
+                    {uploading ? 'アップロード中…' : '📷 新しい写真で おためし'}
+                  </Button>
+                </div>
+              )}
               {balance < BG_REPLACE_PRICE && (
                 <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>あと {BG_REPLACE_PRICE - balance}P たまったら 買い直せるよ</div>
               )}

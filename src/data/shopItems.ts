@@ -61,8 +61,42 @@ export const FRAMES: FrameItem[] = [
   { id: 'fr-sky', emoji: '💙', name: 'そらのわく', desc: '名前のふちが 水色に', price: 200, color: '#38bdf8' },
   { id: 'fr-purple', emoji: '💜', name: 'むらさきのわく', desc: '名前のふちが むらさきに', price: 200, color: '#8b5cf6' },
   { id: 'fr-rainbow', emoji: '🌈', name: 'にじのわく', desc: '名前のふちが にじ色に', price: 600, color: 'rainbow' },
+  // 2026-12-11 追加（子どもの声「名前の枠、全然更新がない」）。色の帯（グラデ）も使える
+  { id: 'fr-red', emoji: '❤️', name: 'あかのわく', desc: '名前のふちが 赤に', price: 200, color: '#ef4444' },
+  { id: 'fr-black', emoji: '🖤', name: 'くろのわく', desc: '名前のふちが 黒に（かっこいい）', price: 200, color: '#1e293b' },
+  { id: 'fr-yuyake', emoji: '🌇', name: 'ゆうやけのわく', desc: 'オレンジ→ピンクの グラデ', price: 400, color: 'linear-gradient(90deg,#fb923c,#f472b6)' },
+  { id: 'fr-umi', emoji: '🌊', name: 'うみのわく', desc: '水色→青の グラデ', price: 400, color: 'linear-gradient(90deg,#67e8f9,#2563eb)' },
+  { id: 'fr-yume', emoji: '🦄', name: 'ゆめいろのわく', desc: 'むらさき→ピンク→水色の グラデ', price: 500, color: 'linear-gradient(90deg,#a78bfa,#f472b6,#7dd3fc)' },
+  { id: 'fr-kin', emoji: '👑', name: 'きんぴかのわく', desc: '金→白→金の ぴかぴか', price: 800, color: 'linear-gradient(90deg,#b45309,#fde68a,#f59e0b,#fef3c7,#b45309)' },
 ];
-export const findFrame = (id: string | null | undefined) => FRAMES.find(f => f.id === id) || null;
+
+// 月ごとの限定わく（子どもの声 2026-12-09「名前の枠にも期間限定を」）。その月だけ買える・買ったらずっと使える
+export interface SeasonalFrame extends FrameItem { month: number; }
+export const SEASONAL_FRAMES: SeasonalFrame[] = [
+  { month: 1, id: 'sf-01', emoji: '🎍', name: 'お正月のわく', desc: '赤→金の おめでたい色', price: 400, color: 'linear-gradient(90deg,#dc2626,#facc15,#dc2626)' },
+  { month: 2, id: 'sf-02', emoji: '⛄', name: 'ゆきのわく', desc: '白→水色の 雪の色', price: 400, color: 'linear-gradient(90deg,#e0f2fe,#7dd3fc,#e0f2fe)' },
+  { month: 3, id: 'sf-03', emoji: '🌸', name: 'さくらのわく', desc: 'さくら色→白', price: 400, color: 'linear-gradient(90deg,#f9a8d4,#fff1f2,#f9a8d4)' },
+  { month: 4, id: 'sf-04', emoji: '🌷', name: 'はるのわく', desc: '黄緑→ピンクの 春', price: 400, color: 'linear-gradient(90deg,#a3e635,#f9a8d4)' },
+  { month: 5, id: 'sf-05', emoji: '🎏', name: 'こいのぼりのわく', desc: '青→赤の こいのぼり', price: 400, color: 'linear-gradient(90deg,#2563eb,#ef4444)' },
+  { month: 6, id: 'sf-06', emoji: '☔', name: 'あじさいのわく', desc: '青→むらさきの あじさい', price: 400, color: 'linear-gradient(90deg,#60a5fa,#a78bfa)' },
+  { month: 7, id: 'sf-07', emoji: '🎋', name: 'たなばたのわく', desc: '夜の紺→星の金', price: 400, color: 'linear-gradient(90deg,#1e3a8a,#facc15,#1e3a8a)' },
+  { month: 8, id: 'sf-08', emoji: '🍉', name: 'すいかのわく', desc: '緑→赤の すいか', price: 400, color: 'linear-gradient(90deg,#16a34a,#f87171)' },
+  { month: 9, id: 'sf-09', emoji: '🎑', name: 'おつきみのわく', desc: '紺→月の黄色', price: 400, color: 'linear-gradient(90deg,#312e81,#fde047)' },
+  { month: 10, id: 'sf-10', emoji: '🎃', name: 'ハロウィンのわく', desc: 'オレンジ→むらさき', price: 400, color: 'linear-gradient(90deg,#f97316,#7c3aed)' },
+  { month: 11, id: 'sf-11', emoji: '🍁', name: 'もみじのわく', desc: '黄色→オレンジ→赤', price: 400, color: 'linear-gradient(90deg,#facc15,#f97316,#dc2626)' },
+  { month: 12, id: 'sf-12', emoji: '🎄', name: 'クリスマスのわく', desc: '緑→白→赤の クリスマスグラデ', price: 400, color: 'linear-gradient(90deg,#16a34a,#ffffff,#dc2626)' },
+];
+export const seasonalFramesThisMonth = () => SEASONAL_FRAMES.filter(f => f.month === currentMonth());
+export const findFrame = (id: string | null | undefined): FrameItem | null =>
+  FRAMES.find(f => f.id === id) || SEASONAL_FRAMES.find(f => f.id === id) || null;
+
+// わくの色 → ふちのスタイル（'#xxxxxx' は単色、'rainbow' と 'linear-gradient(...)' は色の帯）
+const RAINBOW = 'linear-gradient(90deg,#f87171,#fbbf24,#34d399,#60a5fa,#a78bfa)';
+export const frameBorder = (color: string | null | undefined, width = 4): Record<string, string> => {
+  if (!color) return {};
+  const grad = color === 'rainbow' ? RAINBOW : color.startsWith('linear-gradient') ? color : null;
+  return grad ? { border: `${width}px solid transparent`, borderImage: `${grad} 1` } : { border: `${width}px solid ${color}` };
+};
 
 // 今月限定の着せ替え（2026-10〜）。称号と同じく、その月だけ買えて、買ったものはずっと使える。
 export const SEASONAL_THEMES: SeasonalTitle[] = [

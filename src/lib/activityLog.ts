@@ -26,6 +26,8 @@ export const recordActivity = (label: string) => {
     const last = list[0];
     // 同じ活動を続けている間は増やさない（画面を行き来しただけで埋まらないように）
     if (last && last.label === label && Date.now() - last.ts < 10 * 60 * 1000) return;
+    // 「🤖 AI英会話」→「🤖 AI英会話「…」」のように、同じ活動の中身が分かったら上書きする（子どもの声 2026-12-11「何をやったかも出して」）
+    if (last && label.startsWith(last.label) && Date.now() - last.ts < 10 * 60 * 1000) list.shift();
     list.unshift({ ts: Date.now(), label });
     localStorage.setItem(key, JSON.stringify(list.slice(0, MAX)));
   } catch { /* 記録できなくても学習には影響しない */ }
@@ -49,6 +51,12 @@ export const recentActivities = (hours = RECENT_HOURS): ActivityEntry[] => {
  * URL（ハッシュ）から、子どもに見せる活動名をつくる。
  * ここ1か所で全画面ぶんをまかなうので、画面側にコードを足さなくて済む。
  */
+// 'g6-u6' → '6年 Unit 6'
+const unitName = (id: string | null): string => {
+  const m = (id || '').match(/^g(\d)-u(\d+)/);
+  return m ? `${m[1]}年 Unit ${m[2]}` : '';
+};
+
 export const labelForHash = (hash: string, dict: Record<string, string> = {}): string | null => {
   const clean = hash.replace(/^#/, '');
   const [path, query] = clean.split('?');
@@ -83,9 +91,15 @@ export const labelForHash = (hash: string, dict: Record<string, string> = {}): s
     }
     case 'dialogue': {
       const g = q.get('grade');
-      return `🗣️ ダイアログ${g ? `（${g}年）` : ''}`;
+      const u = unitName(q.get('id'));
+      return `🗣️ ダイアログ${u ? `（${u}）` : g ? `（${g}年）` : ''}`;
     }
-    case 'ai': return '🤖 AI英会話';
+    case 'puzzle': {
+      const g = q.get('grade');
+      const u = unitName(q.get('id'));
+      return `🧩 ことばパズル${u ? `（${u}）` : g ? `（${g}年）` : ''}`;
+    }
+    case 'ai': return '🤖 AI英会話';   // 中身（どの会話か）は始めたときに AIAssistant が上書きする
     case 'story': return '📖 お話づくり';
     case 'tree': return '🌳 みんなの町';
     case 'shop': return '🎁 ショップ';

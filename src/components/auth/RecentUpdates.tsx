@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { UPDATES } from '../../data/updates';
+import { UPDATES, UPDATE_KINDS, kindOf, type UpdateKind } from '../../data/updates';
 
 const SEEN_KEY = 'updatesSeen';
 const readSeen = () => { try { return localStorage.getItem(SEEN_KEY) || ''; } catch { return ''; } };
@@ -13,6 +13,7 @@ export const RecentUpdates: React.FC<{ compact?: boolean }> = ({ compact }) => {
   const newOnes = UPDATES.filter(u => u.date > seen);
   const [open, setOpen] = useState(!compact || newOnes.length > 0);
   const [all, setAll] = useState(false);
+  const [kind, setKind] = useState<UpdateKind | null>(null);   // 「もっと見る」のときだけ、種類で しぼれる
   useEffect(() => {
     if (compact && UPDATES[0]) { try { localStorage.setItem(SEEN_KEY, UPDATES[0].date); } catch { /* noop */ } }
   }, [compact]);
@@ -27,7 +28,7 @@ export const RecentUpdates: React.FC<{ compact?: boolean }> = ({ compact }) => {
   }
   // 前に見たことがある端末だけ、まだ見ていない分をまとめて出す（はじめての端末は新しい3件）。多すぎるときは8件まで
   const base = compact && seen && newOnes.length > 3 ? newOnes.slice(0, 8) : UPDATES.slice(0, 3);
-  const list = all ? UPDATES : base;
+  const list = all ? UPDATES.filter(u => !kind || kindOf(u) === kind) : base;
   const md = (d: string) => { const [, m, day] = d.split('-'); return `${Number(m)}/${Number(day)}`; };
 
   return (
@@ -39,6 +40,17 @@ export const RecentUpdates: React.FC<{ compact?: boolean }> = ({ compact }) => {
         <span>📰 最近の更新</span>
         {compact && <button onClick={() => setOpen(false)} style={{ border: 'none', background: 'none', color: 'var(--color-primary)', cursor: 'pointer', fontSize: '0.85rem' }}>▲ たたむ</button>}
       </div>
+      {all && (
+        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+          {[{ kind: null as UpdateKind | null, label: 'すべて' }, ...UPDATE_KINDS].map(k => (
+            <button key={k.label} onClick={() => setKind(k.kind)}
+              style={{ padding: '0.25rem 0.7rem', borderRadius: '999px', border: '1px solid var(--color-primary)', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 'bold',
+                background: kind === k.kind ? 'var(--color-primary)' : 'white', color: kind === k.kind ? 'white' : 'var(--color-primary)' }}>
+              {k.label}{k.kind ? `（${UPDATES.filter(u => kindOf(u) === k.kind).length}）` : ''}
+            </button>
+          ))}
+        </div>
+      )}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
         {list.map((u, i) => (
           <li key={i} style={{ display: 'flex', gap: '0.6rem', fontSize: '0.92rem', alignItems: 'baseline' }}>
@@ -57,7 +69,7 @@ export const RecentUpdates: React.FC<{ compact?: boolean }> = ({ compact }) => {
         ))}
       </ul>
       {UPDATES.length > list.length || all ? (UPDATES.length > 3 && (
-        <button onClick={() => setAll(v => !v)}
+        <button onClick={() => { setAll(v => !v); setKind(null); }}
           style={{ marginTop: '0.4rem', border: 'none', background: 'none', color: 'var(--color-primary)', cursor: 'pointer', fontSize: '0.85rem', padding: 0 }}>
           {all ? '▲ とじる' : `▼ もっと見る（全${UPDATES.length}件）`}
         </button>

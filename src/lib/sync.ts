@@ -20,6 +20,7 @@ const mergeShop = (local: any, db: any): any => {
     equippedFrame: hasLocal ? (l.equippedFrame ?? null) : (d.equippedFrame ?? null),
     nameEmoji: hasLocal ? (l.nameEmoji ?? null) : (d.nameEmoji ?? null),
     hidden: hasLocal ? (l.hidden ?? []) : (d.hidden ?? []),
+    bgFit: hasLocal ? (l.bgFit ?? null) : (d.bgFit ?? null),
     // 背景の写真：「持っている側」を採用する。
     //   以前は「端末にshopがあれば端末優先」だったため、写真を登録していない別のタブレットで
     //   ログインすると、その端末の空っぽ（bgImage=null）でDBの写真を上書きして消していた

@@ -1,5 +1,5 @@
 import { checkReflection } from '../../lib/reflectionCheck';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSafeBack } from '../../hooks/useSafeBack';
 import { Button } from '../ui/Button';
@@ -15,12 +15,28 @@ export const ReflectionForm: React.FC = () => {
   const { reflections, saveReflection } = useReflections();
   const { addFixedPoints } = usePoints();
   
-  const [stars, setStars] = useState(0);
+  // 書きかけを この端末に30分 のこす（子どもの声 2026-12-11「一回ホームに戻ると書いたのが消えて悲しい」）
+  const DRAFT_KEY = `reflectionDraft_${localStorage.getItem('studentId') || ''}`;
+  const DRAFT_MS = 30 * 60 * 1000;
+  const [draft] = useState<{ stars: number; comment: string } | null>(() => {
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+      return d && Date.now() - (d.ts || 0) < DRAFT_MS ? d : null;
+    } catch { return null; }
+  });
+  const [stars, setStars] = useState(draft?.stars || 0);
   // ⭐を選ばずに「送る」を押したときの案内（子どもの声 2026-09-18
   // 「50字以上書いたのに、送るボタンが半透明で送れない」＝⭐を選んでいなかった）
   const [needStars, setNeedStars] = useState(false);
-  const [comment, setComment] = useState('');
+  const [comment, setComment] = useState(draft?.comment || '');
   const [submitted, setSubmitted] = useState(false);
+  useEffect(() => {
+    if (submitted) return;
+    try {
+      if (comment.trim() || stars) localStorage.setItem(DRAFT_KEY, JSON.stringify({ stars, comment, ts: Date.now() }));
+      else localStorage.removeItem(DRAFT_KEY);
+    } catch { /* のこせなくても書くのはできる */ }
+  }, [stars, comment, submitted, DRAFT_KEY]);
   const [earnedPoints, setEarnedPoints] = useState<number | null>(null);
   // 直近に取り組んだ活動（この端末の記録）。「今日なにしたっけ？」で止まらないように。
   const [recent] = useState(() => recentActivities(RECENT_HOURS));
@@ -50,6 +66,7 @@ export const ReflectionForm: React.FC = () => {
       return;
     }
     saveReflection(stars, comment, nonsense);   // でたらめな文字列には自動👍を付けない
+    try { localStorage.removeItem(DRAFT_KEY); } catch { /* */ }
     
     if (canEarnPoints) {
       if (qualifies) {
@@ -196,6 +213,9 @@ export const ReflectionForm: React.FC = () => {
           </p>
         )}
 
+        {draft?.comment && (
+          <p style={{ margin: '0 0 0.3rem 0', fontSize: '0.85rem', color: '#64748b' }}>📝 さっきの 書きかけを もどしたよ（書きかけは 30分 のこるよ）</p>
+        )}
         <textarea
           value={comment}
           onChange={(e) => setComment(e.target.value)}
