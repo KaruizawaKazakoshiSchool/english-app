@@ -83,7 +83,7 @@ const FeedbackCard: React.FC<{ notifyTo: string; setNotifyTo: (v: string) => voi
 
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1rem' }}>
         <span style={{ fontSize: '0.9rem', color: '#475569' }}>新着のお知らせ先：</span>
-        <input value={notifyTo} onChange={e => setNotifyTo(e.target.value)} placeholder="thunder.ymd@gmail.com"
+        <input value={notifyTo} onChange={e => setNotifyTo(e.target.value)} placeholder="example@kazakoshi.jp"
           style={{ flex: 1, minWidth: '220px', padding: '0.5rem 0.7rem', borderRadius: '8px', border: '2px solid #e2e8f0', fontSize: '0.9rem' }} />
         <Button onClick={onSaveNotifyTo} style={{ fontSize: '0.85rem', padding: '0.4rem 0.9rem' }}>保存</Button>
         {notifyMsg && <span style={{ fontWeight: 'bold', color: 'var(--color-success)' }}>{notifyMsg}</span>}
