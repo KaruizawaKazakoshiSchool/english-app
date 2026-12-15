@@ -30,3 +30,4 @@ dist-ssr
 # Claude Code のローカル設定
 .claude/
 dist-demo
+tools/flashcards/out/

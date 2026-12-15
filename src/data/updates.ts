@@ -27,6 +27,7 @@ export const kindOf = (u: AppUpdate): UpdateKind =>
   u.kind ?? (SHOP_WORDS.test(u.text) ? 'shop' : NEW_WORDS.test(u.text) ? 'learn' : 'fix');
 
 export const UPDATES: AppUpdate[] = [
+  { date: '2026-12-15', text: '🎨 Picture Dictionary の絵を直したよ（square・rectangle・marker・pencil case・pencil sharpener）' },
   { date: '2026-12-11', text: '🖼️ 背景の写真を、買う前に「おためし」できるようになったよ。大きさと位置も 自分で 変えられるよ（無料）', fromVoice: true },
   { date: '2026-12-11', text: '🖼 名前のわくが 6こ ふえたよ。月ごとの 限定わくも できたよ（12月は クリスマスのわく）', fromVoice: true },
   { date: '2026-12-11', text: '📝 ふりかえりを 書きかけで ほかの画面に行っても、30分は 消えずに のこるよ', fromVoice: true },
