@@ -14,9 +14,11 @@ export const saveTeacherFeedback = async (
     .select('reflections')
     .eq('id', studentId)
     .single();
+  // 返事をした日時も残す（子どもの声 2026-12-14「何月何日何時に返信した、とかあるといい」）
+  const teacherAt = new Date().toISOString();
   const reflections = (data?.reflections || []).map((r: any) =>
     r.id === reflectionId
-      ? { ...r, teacherComment: teacherComment.trim(), teacherStamp: teacherStamp || '', autoStamp: false }  // 先生が押し直した
+      ? { ...r, teacherComment: teacherComment.trim(), teacherStamp: teacherStamp || '', autoStamp: false, teacherAt }  // 先生が押し直した
       : r
   );
   const { error } = await supabase.from('students').update({ reflections }).eq('id', studentId);

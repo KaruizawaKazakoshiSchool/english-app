@@ -27,6 +27,11 @@ export const kindOf = (u: AppUpdate): UpdateKind =>
   u.kind ?? (SHOP_WORDS.test(u.text) ? 'shop' : NEW_WORDS.test(u.text) ? 'learn' : 'fix');
 
 export const UPDATES: AppUpdate[] = [
+  { date: '2026-12-15', text: '✏️ 名前の文字の色が ショップで買えるようになったよ（「名前のわく・色」のページ。おためしもできるよ）', fromVoice: true },
+  { date: '2026-12-15', text: '🛍️ ショップに「持っていないものだけ 見る」をつけたよ', fromVoice: true },
+  { date: '2026-12-15', text: '🔧 Googleで入っているときは、ポイントを使うときの合言葉が いらなくなったよ', fromVoice: true, kind: 'fix' },
+  { date: '2026-12-15', text: '💬 ふりかえりの「スタッフより」に、返事をした日と時間が出るようになったよ', fromVoice: true },
+  { date: '2026-12-15', text: '🎤 フォニックスのマイクで、1回言ったあとに「お手本を聞く」ができるようになったよ', fromVoice: true },
   { date: '2026-12-15', text: '🔧 ふりかえりの時間になっても、やっているモードが最初にもどらないように直したよ（1分のあいだ そのまま続けられる）', fromVoice: true, kind: 'fix' },
   { date: '2026-12-15', text: '🎨 Picture Dictionary の絵を直したよ（square・rectangle・marker・pencil case・pencil sharpener）' },
   { date: '2026-12-11', text: '🖼️ 背景の写真を、買う前に「おためし」できるようになったよ。大きさと位置も 自分で 変えられるよ（無料）', fromVoice: true },

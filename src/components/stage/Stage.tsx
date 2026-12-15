@@ -816,6 +816,11 @@ export const Stage: React.FC = () => {
                 あなたの発音: <strong>{transcript}</strong>
               </div>
             )}
+            {/* 1回言ってみたあとは、お手本を聞き直せる（子どもの声 2026-12-15「マイクでもう一回聞くが出来ない」）。
+                最初は自分で読む練習なので、言う前には出さない */}
+            {transcript && (
+              <Button variant="outline" icon={Volume2} onClick={() => speak(stage.items[quizIndex])}>お手本を聞く</Button>
+            )}
             
             {error && (
               <div className="text-error" style={{ marginTop: '1rem' }}>

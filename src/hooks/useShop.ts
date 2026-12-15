@@ -15,6 +15,7 @@ export interface ShopState {
   equippedTitle: string | null;
   equippedTheme: string | null;
   equippedFrame: string | null;   // 名前のわく色（ログイン画面）
+  nameColor: string | null;       // 名前の文字の色（NAME_COLORS のid。2026-12-15）
   nameEmoji: string | null;       // 名前のうしろに出す絵文字＝持っている称号のid（2026-12-01）
   hidden: string[];               // 「しまった」もの（持ち物の一覧から外す。ポイントはもどらない・いつでも無料で出せる。子どもの声 2026-12-08）
   bgImage: string | null;   // 持っている背景写真（1枚だけ。けしても消えない）
@@ -24,7 +25,7 @@ export interface ShopState {
   bgClearedAt: number;      // 先生がリセットした時刻（DB側から降ってくる）
 }
 
-const EMPTY: ShopState = { spent: 0, donated: 0, owned: [], equippedTitle: null, equippedTheme: null, equippedFrame: null, nameEmoji: null, hidden: [], bgImage: null, bgOn: false, bgFit: null, bgSetAt: 0, bgClearedAt: 0 };
+const EMPTY: ShopState = { spent: 0, donated: 0, owned: [], equippedTitle: null, equippedTheme: null, equippedFrame: null, nameColor: null, nameEmoji: null, hidden: [], bgImage: null, bgOn: false, bgFit: null, bgSetAt: 0, bgClearedAt: 0 };
 
 const keyFor = (id: string) => `shop_${id}`;
 
@@ -104,6 +105,7 @@ export const useShop = () => {
       if (next.equippedTheme === id) next.equippedTheme = null;
       if (next.equippedFrame === id) next.equippedFrame = null;
       if (next.nameEmoji === id) next.nameEmoji = null;
+      if (next.nameColor === id) next.nameColor = null;
     }
     writeShop(studentId, next); setShop(next);
   }, [studentId]);
@@ -111,6 +113,12 @@ export const useShop = () => {
   const equipFrame = useCallback((id: string | null) => {
     if (!studentId) return;
     const next = { ...readShop(studentId), equippedFrame: id };
+    writeShop(studentId, next); setShop(next);
+  }, [studentId]);
+
+  const setNameColor = useCallback((id: string | null) => {
+    if (!studentId) return;
+    const next = { ...readShop(studentId), nameColor: id };
     writeShop(studentId, next); setShop(next);
   }, [studentId]);
 
@@ -185,5 +193,5 @@ export const useShop = () => {
     return true;
   }, [studentId, totalPoints]);
 
-  return { shop, balance, totalPoints, buy, equipTitle, setNameEmoji, setHidden, equipTheme, equipFrame, setBackgroundImage, setBackgroundOn, setBackgroundFit, clearBackground, donate };
+  return { shop, balance, totalPoints, buy, equipTitle, setNameEmoji, setHidden, equipTheme, equipFrame, setNameColor, setBackgroundImage, setBackgroundOn, setBackgroundFit, clearBackground, donate };
 };

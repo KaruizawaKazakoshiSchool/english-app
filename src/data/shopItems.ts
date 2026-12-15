@@ -1,3 +1,4 @@
+import type React from 'react';
 // ごほうびショップのカタログ。学習の注意を奪わない低刺激なごほうび。
 export interface ShopItem { id: string; emoji: string; name: string; desc: string; price: number; }
 
@@ -89,6 +90,28 @@ export const SEASONAL_FRAMES: SeasonalFrame[] = [
 export const seasonalFramesThisMonth = () => SEASONAL_FRAMES.filter(f => f.month === currentMonth());
 export const findFrame = (id: string | null | undefined): FrameItem | null =>
   FRAMES.find(f => f.id === id) || SEASONAL_FRAMES.find(f => f.id === id) || null;
+
+// 名前の文字の色（子どもの声 2026-12-15「枠じゃないんだけど、名前が書いてある色を変えてほしい」）。
+// 上の「こんにちは、◯◯さん！」の名前の部分の色が変わる。グラデは文字に色の帯をのせる
+export interface NameColorItem extends ShopItem { color: string; }
+export const NAME_COLORS: NameColorItem[] = [
+  { id: 'nc-pink', emoji: '🩷', name: 'ピンクの名前', desc: '名前の文字が ピンクに', price: 200, color: '#db2777' },
+  { id: 'nc-red', emoji: '❤️', name: 'あかの名前', desc: '名前の文字が 赤に', price: 200, color: '#dc2626' },
+  { id: 'nc-orange', emoji: '🧡', name: 'オレンジの名前', desc: '名前の文字が オレンジに', price: 200, color: '#ea580c' },
+  { id: 'nc-green', emoji: '💚', name: 'みどりの名前', desc: '名前の文字が 緑に', price: 200, color: '#059669' },
+  { id: 'nc-blue', emoji: '💙', name: 'あおの名前', desc: '名前の文字が 青に', price: 200, color: '#2563eb' },
+  { id: 'nc-purple', emoji: '💜', name: 'むらさきの名前', desc: '名前の文字が むらさきに', price: 200, color: '#7c3aed' },
+  { id: 'nc-black', emoji: '🖤', name: 'くろの名前', desc: '名前の文字が 黒に', price: 200, color: '#111827' },
+  { id: 'nc-rainbow', emoji: '🌈', name: 'にじ色の名前', desc: '名前の文字が にじ色に', price: 600, color: 'linear-gradient(90deg,#ef4444,#f59e0b,#10b981,#3b82f6,#8b5cf6)' },
+  { id: 'nc-gold', emoji: '👑', name: 'きんぴかの名前', desc: '名前の文字が 金色に ぴかぴか', price: 800, color: 'linear-gradient(90deg,#b45309,#f59e0b,#fde68a,#f59e0b,#b45309)' },
+];
+export const findNameColor = (id: string | null | undefined): NameColorItem | null => NAME_COLORS.find(c => c.id === id) || null;
+export const nameColorStyle = (color: string | null | undefined): React.CSSProperties => {
+  if (!color) return {};
+  return color.startsWith('linear-gradient')
+    ? { backgroundImage: color, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }
+    : { color };
+};
 
 // わくの色 → ふちのスタイル（'#xxxxxx' は単色、'rainbow' と 'linear-gradient(...)' は色の帯）
 const RAINBOW = 'linear-gradient(90deg,#f87171,#fbbf24,#34d399,#60a5fa,#a78bfa)';

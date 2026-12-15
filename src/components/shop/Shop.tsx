@@ -4,7 +4,7 @@ import { useShop } from '../../hooks/useShop';
 import { Button } from '../ui/Button';
 import { ArrowLeft, Star } from 'lucide-react';
 import { applyBodyBackground, DEFAULT_FIT, type BgFit } from '../../lib/bgStyle';
-import { SEASONAL_THEMES, seasonalThemesThisMonth, findTheme, findTitle, FRAMES, SEASONAL_FRAMES, seasonalFramesThisMonth, frameBorder, findFrame, TITLES, THEMES, SEASONAL_TITLES, seasonalThisMonth, currentMonth, BG_PRICE, BG_REPLACE_PRICE, BG_UNLOCK_ID, BG_MAX_INPUT_MB, BG_MAX_STORED_KB, type ShopItem } from '../../data/shopItems';
+import { SEASONAL_THEMES, seasonalThemesThisMonth, findTheme, findTitle, FRAMES, SEASONAL_FRAMES, seasonalFramesThisMonth, frameBorder, findFrame, NAME_COLORS, findNameColor, nameColorStyle, TITLES, THEMES, SEASONAL_TITLES, seasonalThisMonth, currentMonth, BG_PRICE, BG_REPLACE_PRICE, BG_UNLOCK_ID, BG_MAX_INPUT_MB, BG_MAX_STORED_KB, type ShopItem } from '../../data/shopItems';
 import { supabase } from '../../lib/supabase';
 import { ensureSpendAllowed } from '../../lib/spendPin';
 import { SpendLockedNotice } from '../ui/SpendGate';
@@ -52,15 +52,18 @@ const compressImage = async (file: File): Promise<Blob> => {
 
 export const Shop: React.FC = () => {
   const navigate = useNavigate();
-  const { shop, balance, buy, equipTitle, setNameEmoji, setHidden, equipTheme, equipFrame, setBackgroundImage, setBackgroundOn, setBackgroundFit } = useShop();
+  const { shop, balance, buy, equipTitle, setNameEmoji, setHidden, equipTheme, equipFrame, setNameColor, setBackgroundImage, setBackgroundOn, setBackgroundFit } = useShop();
   const { salePercent, saleLabel } = useAppSettings();
   const [tab, setTab] = useState<Tab>('title');
   // 「持っているものだけ」表示（子どもの声 2026-10-17「自分がもう持ってるものの枠が欲しい。いちいち探すの大変」）
   const [onlyOwned, setOnlyOwned] = useState(false);
+  // 「持っていないものだけ」（子どもの声 2026-12-15）。次に何を買うか選ぶとき用。上と同時にはつけない
+  const [notOwnedOnly, setNotOwnedOnly] = useState(false);
   // 着せ替えの「おためし」。このページにいる間だけ見た目を変える（買わなくても試せる）。
   const [previewTheme, setPreviewTheme] = useState<string | null>(null);
   const [previewTitle, setPreviewTitle] = useState<string | null>(null);   // 称号のおためし（子どもの声 2026-09-15）
   const [previewFrame, setPreviewFrame] = useState<string | null>(null);   // 名前のわくのおためし
+  const [previewNameColor, setPreviewNameColor] = useState<string | null>(null);   // 名前の文字の色のおためし
   useEffect(() => {
     const root = document.documentElement;
     // グラデーションの着せ替えは、背景の絵としても敷く（おためし中も見えるように）
@@ -73,7 +76,7 @@ export const Shop: React.FC = () => {
     return () => { root.dataset.theme = shop.equippedTheme || ''; applyGradient(); }; // ページを出たら元にもどす
   }, [previewTheme, shop.equippedTheme]);
   useEffect(() => { if (tab !== 'theme') setPreviewTheme(null); }, [tab]);
-  useEffect(() => { if (tab !== 'frame') setPreviewFrame(null); }, [tab]);
+  useEffect(() => { if (tab !== 'frame') { setPreviewFrame(null); setPreviewNameColor(null); } }, [tab]);
   const [uploading, setUploading] = useState(false);
   const [uploadMsg, setUploadMsg] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -83,6 +86,7 @@ export const Shop: React.FC = () => {
   // しまったもの（子どもの声 2026-12-08「持っているものを手放せるように」）。ポイントはもどらない・いつでも無料で出せる
   const isHidden = (id: string) => (shop.hidden || []).includes(id);
   const shown = (id: string) => owned(id) && !isHidden(id);
+  const vis = (id: string) => onlyOwned ? shown(id) : notOwnedOnly ? !owned(id) : true;
   const hiddenCount = (shop.hidden || []).filter(owned).length;
   const handleHide = (item: ShopItem) => {
     if (!window.confirm(`「${item.name}」を しまう？\n持ち物の一覧から 見えなくなるよ。ポイントは もどらないけど、「📦 そうこ」から いつでも無料で 出せるよ。`)) return;
@@ -101,7 +105,7 @@ export const Shop: React.FC = () => {
   const ownedCount = {
     title: [...TITLES, ...SEASONAL_TITLES].filter(t => shown(t.id)).length,
     theme: [...THEMES, ...SEASONAL_THEMES].filter(t => shown(t.id)).length,
-    frame: [...FRAMES, ...SEASONAL_FRAMES].filter(f => shown(f.id)).length,
+    frame: [...FRAMES, ...SEASONAL_FRAMES, ...NAME_COLORS].filter(f => shown(f.id)).length,
   };
 
   // 背景の おためし（買う前に 画面に敷いてみる）と 大きさ・位置の調整（子どもの声 2026-12-11）
@@ -250,7 +254,7 @@ export const Shop: React.FC = () => {
 
       {/* タブ */}
       <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-        {([['title', '🏅 称号'], ['theme', '🎨 着せ替え'], ['frame', '🖼 名前のわく'], ['bg', '🖼️ 背景']] as const).map(([v, label]) => (
+        {([['title', '🏅 称号'], ['theme', '🎨 着せ替え'], ['frame', '🖼 名前のわく・色'], ['bg', '🖼️ 背景']] as const).map(([v, label]) => (
           <button key={v} onClick={() => setTab(v)}
             style={{ padding: '0.5rem 1.2rem', borderRadius: '999px', border: '2px solid var(--color-primary)', cursor: 'pointer', fontWeight: 'bold',
               background: tab === v ? 'var(--color-primary)' : 'white', color: tab === v ? 'white' : 'var(--color-primary)' }}>
@@ -259,10 +263,16 @@ export const Shop: React.FC = () => {
         ))}
       </div>
       {tab !== 'bg' && (
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '1.4rem', flexWrap: 'wrap' }}>
         <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', fontWeight: 'bold', color: 'var(--color-primary)', cursor: 'pointer' }}>
-          <input type="checkbox" checked={onlyOwned} onChange={e => setOnlyOwned(e.target.checked)} style={{ width: '1.2rem', height: '1.2rem' }} />
+          <input type="checkbox" checked={onlyOwned} onChange={e => { setOnlyOwned(e.target.checked); if (e.target.checked) setNotOwnedOnly(false); }} style={{ width: '1.2rem', height: '1.2rem' }} />
           持っているものだけ 見る
         </label>
+        <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', fontWeight: 'bold', color: 'var(--color-primary)', cursor: 'pointer' }}>
+          <input type="checkbox" checked={notOwnedOnly} onChange={e => { setNotOwnedOnly(e.target.checked); if (e.target.checked) setOnlyOwned(false); }} style={{ width: '1.2rem', height: '1.2rem' }} />
+          持っていないものだけ 見る
+        </label>
+        </div>
       )}
       {/* 📦 倉庫：しまったものが すぐ分かる・その場で出せる（子どもの声 2026-12-11） */}
       {hiddenCount > 0 && (
@@ -270,7 +280,7 @@ export const Shop: React.FC = () => {
           <summary style={{ cursor: 'pointer', fontWeight: 'bold', color: '#475569' }}>📦 そうこ（しまってあるもの {hiddenCount}こ）</summary>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.5rem' }}>
             {(shop.hidden || []).filter(owned).map(id => {
-              const it = findTitle(id) || findTheme(id) || findFrame(id);
+              const it = findTitle(id) || findTheme(id) || findFrame(id) || findNameColor(id);
               if (!it) return null;
               return (
                 <div key={id} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
@@ -328,10 +338,10 @@ export const Shop: React.FC = () => {
             );
           })()}
           {/* 今月限定：その月だけ買える。買ったものは月が変わっても持ったまま */}
-          {(!onlyOwned || seasonalThisMonth().some(t => shown(t.id))) && (
+          {seasonalThisMonth().some(t => vis(t.id)) && (
           <div style={{ border: '2px dashed var(--color-accent)', borderRadius: '14px', padding: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
             <div style={{ fontWeight: 'bold', textAlign: 'center' }}>🗓️ {currentMonth()}月だけの 限定称号</div>
-            {seasonalThisMonth().filter(t => !onlyOwned || shown(t.id)).map(t => (
+            {seasonalThisMonth().filter(t => vis(t.id)).map(t => (
               <ItemCard key={t.id} item={t} equipped={shop.equippedTitle === t.id}
                 previewing={previewTitle === t.id}
                 onPreview={() => setPreviewTitle(prev => prev === t.id ? null : t.id)}
@@ -340,13 +350,13 @@ export const Shop: React.FC = () => {
             <div style={{ fontSize: '0.8rem', color: '#94a3b8', textAlign: 'center' }}>来月は ちがう称号が 出るよ。手に入れたものは ずっと使えるよ</div>
           </div>
           )}
-          {SEASONAL_TITLES.filter(t => t.month !== currentMonth() && owned(t.id) && (!onlyOwned || !isHidden(t.id))).map(t => (
+          {SEASONAL_TITLES.filter(t => t.month !== currentMonth() && owned(t.id) && !notOwnedOnly && (!onlyOwned || !isHidden(t.id))).map(t => (
             <ItemCard key={t.id} item={{ ...t, desc: `${t.month}月の限定称号（持っているよ）` }} equipped={shop.equippedTitle === t.id}
               previewing={previewTitle === t.id}
               onPreview={() => setPreviewTitle(prev => prev === t.id ? null : t.id)}
               onEquip={() => { setPreviewTitle(null); equipTitle(t.id); }} onUnequip={() => equipTitle(null)} />
           ))}
-          {TITLES.filter(t => !onlyOwned || shown(t.id)).map(t => (
+          {TITLES.filter(t => vis(t.id)).map(t => (
             <ItemCard key={t.id} item={t} equipped={shop.equippedTitle === t.id}
               previewing={previewTitle === t.id}
               onPreview={() => setPreviewTitle(prev => prev === t.id ? null : t.id)}
@@ -366,10 +376,10 @@ export const Shop: React.FC = () => {
             </div>
           )}
           {/* 今月だけの着せ替え（買ったものは月が変わっても使える） */}
-          {seasonalThemesThisMonth().filter(t => !onlyOwned || shown(t.id)).length > 0 && (
+          {seasonalThemesThisMonth().filter(t => vis(t.id)).length > 0 && (
             <div style={{ border: '2px dashed var(--color-accent)', borderRadius: '14px', padding: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               <div style={{ fontWeight: 'bold', textAlign: 'center' }}>🗓️ {currentMonth()}月だけの 限定着せ替え</div>
-              {seasonalThemesThisMonth().filter(t => !onlyOwned || shown(t.id)).map(t => (
+              {seasonalThemesThisMonth().filter(t => vis(t.id)).map(t => (
                 <ItemCard key={t.id} item={t} equipped={shop.equippedTheme === t.id}
                   previewing={previewTheme === t.id}
                   onPreview={() => setPreviewTheme(prev => prev === t.id ? null : t.id)}
@@ -378,13 +388,13 @@ export const Shop: React.FC = () => {
               <div style={{ fontSize: '0.8rem', color: '#94a3b8', textAlign: 'center' }}>手に入れたものは ずっと使えるよ</div>
             </div>
           )}
-          {SEASONAL_THEMES.filter(t => t.month !== currentMonth() && owned(t.id) && (!onlyOwned || !isHidden(t.id))).map(t => (
+          {SEASONAL_THEMES.filter(t => t.month !== currentMonth() && owned(t.id) && !notOwnedOnly && (!onlyOwned || !isHidden(t.id))).map(t => (
             <ItemCard key={t.id} item={{ ...t, desc: `${t.month}月の限定着せ替え（持っているよ）` }} equipped={shop.equippedTheme === t.id}
               previewing={previewTheme === t.id}
               onPreview={() => setPreviewTheme(prev => prev === t.id ? null : t.id)}
               onEquip={() => { setPreviewTheme(null); equipTheme(t.id); }} onUnequip={() => equipTheme(null)} />
           ))}
-          {THEMES.filter(t => !onlyOwned || shown(t.id)).map(t => (
+          {THEMES.filter(t => vis(t.id)).map(t => (
             <ItemCard key={t.id} item={t} equipped={shop.equippedTheme === t.id}
               previewing={previewTheme === t.id}
               onPreview={() => setPreviewTheme(prev => prev === t.id ? null : t.id)}
@@ -407,15 +417,20 @@ export const Shop: React.FC = () => {
             }}>
               {localStorage.getItem('studentName') || 'ゲスト'}
             </span>
+            {(previewNameColor || shop.nameColor) && (
+              <div style={{ marginTop: '0.5rem', fontWeight: 'bold', fontSize: '1.3rem', color: 'var(--color-primary)' }}>
+                こんにちは、<span style={nameColorStyle(findNameColor(previewNameColor || shop.nameColor)?.color)}>{localStorage.getItem('studentName') || 'ゲスト'}</span>さん！
+              </div>
+            )}
             <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.3rem' }}>
-              {previewFrame ? `${findFrame(previewFrame)?.name} を おためし中` : 'いまの 見え方'}
+              {previewFrame ? `${findFrame(previewFrame)?.name} を おためし中` : previewNameColor ? `${findNameColor(previewNameColor)?.name} を おためし中` : 'いまの 見え方'}
             </div>
           </div>
           {/* 今月だけの わく（買ったものは月が変わっても使える） */}
-          {seasonalFramesThisMonth().filter(f => !onlyOwned || shown(f.id)).length > 0 && (
+          {seasonalFramesThisMonth().filter(f => vis(f.id)).length > 0 && (
             <div style={{ border: '2px dashed var(--color-accent)', borderRadius: '14px', padding: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               <div style={{ fontWeight: 'bold', textAlign: 'center' }}>🗓️ {currentMonth()}月だけの 限定わく</div>
-              {seasonalFramesThisMonth().filter(f => !onlyOwned || shown(f.id)).map(f => (
+              {seasonalFramesThisMonth().filter(f => vis(f.id)).map(f => (
                 <ItemCard key={f.id} item={f} equipped={shop.equippedFrame === f.id}
                   previewing={previewFrame === f.id}
                   onPreview={() => setPreviewFrame(prev => prev === f.id ? null : f.id)}
@@ -424,17 +439,27 @@ export const Shop: React.FC = () => {
               <div style={{ fontSize: '0.8rem', color: '#94a3b8', textAlign: 'center' }}>来月は ちがう わくが 出るよ。手に入れたものは ずっと使えるよ</div>
             </div>
           )}
-          {SEASONAL_FRAMES.filter(f => f.month !== currentMonth() && owned(f.id) && (!onlyOwned || !isHidden(f.id))).map(f => (
+          {SEASONAL_FRAMES.filter(f => f.month !== currentMonth() && owned(f.id) && !notOwnedOnly && (!onlyOwned || !isHidden(f.id))).map(f => (
             <ItemCard key={f.id} item={{ ...f, desc: `${f.month}月の限定わく（持っているよ）` }} equipped={shop.equippedFrame === f.id}
               previewing={previewFrame === f.id}
               onPreview={() => setPreviewFrame(prev => prev === f.id ? null : f.id)}
               onEquip={() => { setPreviewFrame(null); equipFrame(f.id); }} onUnequip={() => equipFrame(null)} />
           ))}
-          {FRAMES.filter(f => !onlyOwned || shown(f.id)).map(f => (
+          {FRAMES.filter(f => vis(f.id)).map(f => (
             <ItemCard key={f.id} item={f} equipped={shop.equippedFrame === f.id}
               previewing={previewFrame === f.id}
               onPreview={() => setPreviewFrame(prev => prev === f.id ? null : f.id)}
               onEquip={() => { setPreviewFrame(null); equipFrame(f.id); }} onUnequip={() => equipFrame(null)} />
+          ))}
+          {/* 名前の文字の色（子どもの声 2026-12-15）。上の「こんにちは、◯◯さん！」の名前に出る */}
+          {NAME_COLORS.some(c => vis(c.id)) && (
+            <div style={{ fontWeight: 'bold', textAlign: 'center', marginTop: '0.8rem' }}>✏️ 名前の 文字の色（上の「こんにちは、◯◯さん！」の名前が この色に）</div>
+          )}
+          {NAME_COLORS.filter(c => vis(c.id)).map(c => (
+            <ItemCard key={c.id} item={c} equipped={shop.nameColor === c.id}
+              previewing={previewNameColor === c.id}
+              onPreview={() => setPreviewNameColor(prev => prev === c.id ? null : c.id)}
+              onEquip={() => { setPreviewNameColor(null); setNameColor(c.id); }} onUnequip={() => setNameColor(null)} />
           ))}
         </div>
       )}

@@ -10,7 +10,7 @@ import { searchUnit, UnitSearchBox } from '../dictionary/UnitSearch';
 import { useAppSettings, type TodayMission } from '../../hooks/useAppSettings';
 import { finishedToday, isMissionOpen } from '../../lib/missionGate';
 import { useShop } from '../../hooks/useShop';
-import { findTitle } from '../../data/shopItems';
+import { findTitle, findNameColor, nameColorStyle } from '../../data/shopItems';
 import { isMissionDone, MISSION_MULTIPLIER } from '../../lib/missionBonus';
 import { DEFAULT_QUIZZES } from '../textbook/textbookQuizData';
 
@@ -99,7 +99,7 @@ export const Home: React.FC = () => {
           {title && (
             <div style={{ fontSize: '1rem', fontWeight: 'bold', color: '#64748b', marginBottom: '-0.4rem', letterSpacing: '0.03em' }}>{title.emoji} {title.name}</div>
           )}
-          <h1 className="text-primary" style={{ fontSize: '2.5rem', margin: 0 }}>こんにちは、{studentName}{shop.nameEmoji && shop.owned.includes(shop.nameEmoji) ? findTitle(shop.nameEmoji)?.emoji || '' : ''}さん！</h1>
+          <h1 className="text-primary" style={{ fontSize: '2.5rem', margin: 0 }}>こんにちは、<span style={nameColorStyle(shop.owned.includes(shop.nameColor || '') && !(shop.hidden || []).includes(shop.nameColor || '') ? findNameColor(shop.nameColor)?.color : null)}>{studentName}</span>{shop.nameEmoji && shop.owned.includes(shop.nameEmoji) ? findTitle(shop.nameEmoji)?.emoji || '' : ''}さん！</h1>
           <p style={{ fontSize: '1.2rem', color: '#666', margin: 0 }}>今日も英語を楽しもう！</p>
         </div>
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>

@@ -18,6 +18,7 @@
 import { supabase } from './supabase';
 import { isTrialId } from './trial';
 import { IS_DEMO } from './demo';
+import { isGoogleEmail } from './googleEntry';
 
 export type SpendMode = 'locked' | 'setup' | 'open';
 
@@ -25,6 +26,15 @@ const OK_MINUTES = 10; // 一度通ったら、この間は聞き直さない（
 const okKey = (id: string) => `spendOk_${id}`;
 
 export const spendExempt = (id: string | null) => IS_DEMO || !id || isTrialId(id);   // デモ版は合言葉なし
+
+// Googleの学園アカウントで入っている子は、合言葉なしで使える（子どもの声 2026-12-15「もうGoogleで入ってるから良くない？」）。
+// 合言葉は「名前をタップすれば誰でも入れた」ころのなりすまし対策。Googleで入った子は自分の行しか書けない（DBのポリシー google_update_own）ので、
+// ほかの子のポイントは使えない。先生の「使えない（locked）」はそのまま効く。
+export const isGoogleSession = async (): Promise<boolean> => {
+  if (!supabase) return false;
+  const { data } = await supabase.auth.getSession();
+  return isGoogleEmail(data.session?.user?.email);
+};
 
 export const hasSpendPin = async (id: string): Promise<boolean | null> => {
   if (!supabase) return null;

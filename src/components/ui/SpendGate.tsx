@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppSettings } from '../../hooks/useAppSettings';
 import {
-  checkSpendPin, hasSpendPin, recentlyVerified, registerSpendAsker, setSpendPin, spendExempt,
+  checkSpendPin, hasSpendPin, isGoogleSession, recentlyVerified, registerSpendAsker, setSpendPin, spendExempt,
 } from '../../lib/spendPin';
 
 // 合言葉の画面（2つ）
@@ -29,6 +29,8 @@ export const SpendGate: React.FC = () => {
   const studentId = localStorage.getItem('studentId');
   const [hasPin, setHasPin] = useState<boolean | null>(null);
 
+  const [google, setGoogle] = useState(false);
+  useEffect(() => { isGoogleSession().then(setGoogle); }, [studentId]);
   useEffect(() => {
     if (spendExempt(studentId)) return;
     hasSpendPin(studentId!).then(setHasPin);
@@ -37,7 +39,7 @@ export const SpendGate: React.FC = () => {
   // ── 決める画面
   const [p1, setP1] = useState(''); const [p2, setP2] = useState('');
   const [setupMsg, setSetupMsg] = useState(''); const [saving, setSaving] = useState(false);
-  const showSetup = !spendExempt(studentId) && spendMode === 'setup' && hasPin === false;
+  const showSetup = !spendExempt(studentId) && !google && spendMode === 'setup' && hasPin === false;
 
   const saveSetup = async () => {
     if (p1.length !== 4) { setSetupMsg('数字を 4つ 入れてね'); return; }
@@ -58,12 +60,13 @@ export const SpendGate: React.FC = () => {
 
   const ask = useCallback(async (): Promise<boolean> => {
     if (spendMode === 'locked') { setAsking('locked'); return new Promise(r => { resolver.current = () => r(false); }); }
+    if (google || await isGoogleSession()) return true;
     const has = hasPin ?? await hasSpendPin(studentId!);
     if (!has) { setAsking('nopin'); return new Promise(r => { resolver.current = () => r(false); }); }
     if (recentlyVerified(studentId!)) return true;
     setAsking('pin');
     return new Promise(r => { resolver.current = r; });
-  }, [spendMode, hasPin, studentId]);
+  }, [spendMode, hasPin, studentId, google]);
 
   useEffect(() => { registerSpendAsker(ask); return () => registerSpendAsker(null); }, [ask]);
 

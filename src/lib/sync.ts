@@ -19,6 +19,7 @@ const mergeShop = (local: any, db: any): any => {
     equippedTheme: hasLocal ? (l.equippedTheme ?? null) : (d.equippedTheme ?? null),
     equippedFrame: hasLocal ? (l.equippedFrame ?? null) : (d.equippedFrame ?? null),
     nameEmoji: hasLocal ? (l.nameEmoji ?? null) : (d.nameEmoji ?? null),
+    nameColor: hasLocal ? (l.nameColor ?? null) : (d.nameColor ?? null),
     hidden: hasLocal ? (l.hidden ?? []) : (d.hidden ?? []),
     bgFit: hasLocal ? (l.bgFit ?? null) : (d.bgFit ?? null),
     // 背景の写真：「持っている側」を採用する。
@@ -150,6 +151,7 @@ export const pushToSupabase = async (studentId: string): Promise<void> => {
             teacherComment: prev.teacherComment || r.teacherComment || '',
             teacherStamp: prev.teacherStamp || r.teacherStamp || '',
             autoStamp: prev.teacherStamp ? !!prev.autoStamp : !!r.autoStamp,
+            teacherAt: prev.teacherStamp || prev.teacherComment ? prev.teacherAt : r.teacherAt,
           });
         }
         const mergedReflections = Array.from(reflMap.values())

@@ -5,7 +5,7 @@ import { Home, LogOut, Star, Coins } from 'lucide-react';
 import { usePoints } from '../../hooks/usePoints';
 import { useAppSettings } from '../../hooks/useAppSettings';
 import { useShop } from '../../hooks/useShop';
-import { findTitle } from '../../data/shopItems';
+import { findTitle, findNameColor, nameColorStyle } from '../../data/shopItems';
 import { GlobalLockScreen } from '../ui/GlobalLockScreen';
 import { recordActivity, labelForHash } from '../../lib/activityLog';
 import { applyBodyBackground } from '../../lib/bgStyle';
@@ -90,7 +90,7 @@ export const Layout: React.FC = () => {
                 <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: '#64748b' }}>{title.emoji} {title.name}</span>
               )}
               <h2 className="text-primary" style={{ margin: 0 }}>
-                こんにちは、{localStorage.getItem('studentName')}{shop.nameEmoji && shop.owned.includes(shop.nameEmoji) ? findTitle(shop.nameEmoji)?.emoji || '' : ''}さん！
+                こんにちは、<span style={nameColorStyle(shop.owned.includes(shop.nameColor || '') && !(shop.hidden || []).includes(shop.nameColor || '') ? findNameColor(shop.nameColor)?.color : null)}>{localStorage.getItem('studentName')}</span>{shop.nameEmoji && shop.owned.includes(shop.nameEmoji) ? findTitle(shop.nameEmoji)?.emoji || '' : ''}さん！
               </h2>
             </div>
             {/* ポイントは2種類ある。ひとつの帯に並べると読み違えるので、

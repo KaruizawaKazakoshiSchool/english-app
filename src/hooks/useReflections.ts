@@ -8,6 +8,7 @@ export interface Reflection {
   comment: string;
   teacherComment?: string; // 先生からの一言（双方向）
   teacherStamp?: string;   // 先生のスタンプ（絵文字）
+  teacherAt?: string;      // 先生が返事をした日時（ISO）。自動👍には付かない
   autoStamp?: boolean;     // 👍が自動で付いたもの（先生が押し直すと false）
   noStamp?: boolean;       // ポイントが付かなかったもの（でたらめな文字列等）。自動👍を付けない
 }

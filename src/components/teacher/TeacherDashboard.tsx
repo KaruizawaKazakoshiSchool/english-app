@@ -528,7 +528,7 @@ export const TeacherDashboard: React.FC = () => {
     if (error) return;
     setStudents(prev => prev.map(s => s.id !== studentId ? s : {
       ...s,
-      reflections: (s.reflections || []).map((r: any) => r.id === ref.id ? { ...r, teacherComment: draft.comment.trim(), teacherStamp: draft.stamp, autoStamp: false } : r),
+      reflections: (s.reflections || []).map((r: any) => r.id === ref.id ? { ...r, teacherComment: draft.comment.trim(), teacherStamp: draft.stamp, autoStamp: false, teacherAt: new Date().toISOString() } : r),
     }));
   };
 
