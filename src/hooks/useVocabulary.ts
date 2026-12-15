@@ -25,7 +25,15 @@ const toVocab = (custom: any[]): Vocabulary[] =>
     custom: true,
   }));
 
+// 設定行はロック・ミッションなど先生の操作でも書きかわる。マイ単語が変わっていないのに
+// 新しいリストを作ると、各モードが「単語が変わった」と思って問題を作り直し、やっている途中のモードが
+// 最初にもどっていた（子どもの声 2026-12-15「ふりかえりロックが始まるとリセットされる」）。
+// 中身が同じなら何もしない。
+let lastKey: string | null = null;
 const apply = (custom: any[]) => {
+  const key = JSON.stringify(custom || []);
+  if (key === lastKey) return;
+  lastKey = key;
   cache = [...staticVocab, ...toVocab(custom)];
   listeners.forEach((l) => l());
 };
