@@ -366,6 +366,12 @@ export const WordPuzzle: React.FC = () => {
         <div className="glass-card" style={{ padding: '1rem', background: '#fffbeb', textAlign: 'center' }}>
           <p style={{ margin: '0 0 0.4rem 0', color: '#92400e' }}>正しい文はこれ。声に出して読んでみよう。</p>
           <p style={{ margin: 0, fontSize: '1.4rem', fontWeight: 'bold' }}>{showSentence(answer.words, answer.end)}</p>
+          {/* どうしてこの答え？（子どもの声 2026-12-18「どうして答えがこうなったのか説明がほしい」） */}
+          {current.why && (
+            <p style={{ margin: '0.7rem 0 0 0', textAlign: 'left', color: '#334155', background: 'white', borderRadius: '10px', padding: '0.6rem 0.8rem' }}>
+              💡 <b>どうして？</b> {current.why}
+            </p>
+          )}
         </div>
       )}
 

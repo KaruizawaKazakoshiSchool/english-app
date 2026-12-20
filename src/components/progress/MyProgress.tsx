@@ -149,16 +149,16 @@ export const MyProgress: React.FC = () => {
       const skill = SKILLS.find(s => !(c.p as any)[s.key] && !usedSkills.has(s.key));
       if (!skill) continue;
       usedSkills.add(skill.key);
-      recs.push({ key: `dict-${c.cat}`, label: `${skill.emoji} ${c.cat} の${skill.label}`, to: `/dictionary/${encodeURIComponent(c.cat)}/${skill.path}` });
+      recs.push({ key: `dict-${c.cat}`, label: `${skill.emoji} ${c.cat} の${skill.label}（合格すると ✅）`, to: `/dictionary/${encodeURIComponent(c.cat)}/${skill.path}` });
     }
     const d = dialogueList.find(x => !(clearCounts[`dialogue_${x.id}`] > 0));
-    if (d) recs.push({ key: `dlg-${d.id}`, label: `🗣️ ダイアログ ${d.unitName}`, to: `/dialogue?grade=${d.grade}&id=${d.id}` });
+    if (d) recs.push({ key: `dlg-${d.id}`, label: `🗣️ ダイアログ ${d.unitName}（合格すると ✅）`, to: `/dialogue?grade=${d.grade}&id=${d.id}` });
     const pz = puzzleList.find(x => !puzzleClear(x.id, 'normal'));
-    if (pz) recs.push({ key: `pz-${pz.id}`, label: `🧩 ことばパズル ${pz.unitName}`, to: `/puzzle?grade=${pz.grade}&id=${pz.id}` });
+    if (pz) recs.push({ key: `pz-${pz.id}`, label: `🧩 ことばパズル ${pz.unitName}（「ふつう」で 5問中3問 一発正解）`, to: `/puzzle?grade=${pz.grade}&id=${pz.id}` });
     const q = textbookList.find(x => !(clearCounts[`textbook_quiz_${x.id}`] > 0));
-    if (q) recs.push({ key: `tb-${q.id}`, label: `📖 教科書 ${q.unitName}`, to: `/textbook?grade=${q.grade}&id=${q.id}` });
+    if (q) recs.push({ key: `tb-${q.id}`, label: `📖 教科書 ${q.unitName}（クイズに 合格）`, to: `/textbook?grade=${q.grade}&id=${q.id}` });
     const st = coreStages.find(x => !badges.includes(x.id));
-    if (st) recs.push({ key: `ph-${st.id}`, label: `🔤 フォニックス ${st.title}`, to: `/stage/${st.id}` });
+    if (st) recs.push({ key: `ph-${st.id}`, label: `🔤 フォニックス ${st.title}（バッジを もらう）`, to: `/stage/${st.id}` });
     return recs;
   }, [catStats, dialogueList, textbookList, clearCounts, coreStages, badges, puzzleList]);
 

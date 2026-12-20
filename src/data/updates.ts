@@ -27,6 +27,9 @@ export const kindOf = (u: AppUpdate): UpdateKind =>
   u.kind ?? (SHOP_WORDS.test(u.text) ? 'shop' : NEW_WORDS.test(u.text) ? 'learn' : 'fix');
 
 export const UPDATES: AppUpdate[] = [
+  { date: '2026-12-20', text: '💡 ことばパズルで答えを見たとき、「どうして？」の説明が出るようになったよ', fromVoice: true },
+  { date: '2026-12-20', text: '🔧 ことばパズルで a のカードを押したとき、「エイ」と読むようにしたよ', fromVoice: true, kind: 'fix' },
+  { date: '2026-12-20', text: '🔧「次にやってみよう！」に、何をしたら ✅ になるかを書いたよ', fromVoice: true, kind: 'fix' },
   { date: '2026-12-15', text: '✏️ 名前の文字の色が ショップで買えるようになったよ（「名前のわく・色」のページ。おためしもできるよ）', fromVoice: true },
   { date: '2026-12-15', text: '🛍️ ショップに「持っていないものだけ 見る」をつけたよ', fromVoice: true },
   { date: '2026-12-15', text: '🔧 Googleで入っているときは、ポイントを使うときの合言葉が いらなくなったよ', fromVoice: true, kind: 'fix' },

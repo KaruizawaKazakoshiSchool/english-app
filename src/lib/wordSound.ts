@@ -31,6 +31,9 @@ export const wordForSpeech = (word: string, words?: string[], i?: number): strin
   const next = words && i !== undefined && i + 1 < words.length ? words[i + 1] : '';
   if (w === 'live') return ADJ_BEFORE.has(prev) ? word : 'liv';
   if (w === 'lives') return 'livz';
+  // a：1語だけだと「ア」と短く読まれて聞き取れない（子どもの声 2026-12-18「エーって言ってほしい」）。
+  //    大文字の A にすると「エイ」と読む（1語だけで言うときの a の読み方）
+  if (w === 'a') return 'A';
   if (w === 'the') {
     // 「ジ」は thee（実在の語で、必ず濁った「ジー」になる）。「ザ」はそのまま the（つづりを変えると濁らない音になることがある）
     return next && startsWithVowelSound(next) ? 'thee' : word;
