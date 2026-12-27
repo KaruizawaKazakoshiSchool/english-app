@@ -68,6 +68,9 @@ export const WordPuzzle: React.FC = () => {
   const [marks, setMarks] = useState<boolean[] | null>(null); // まちがえたあと、場所ごとの合否
   const [phase, setPhase] = useState<'play' | 'correct' | 'answer' | 'result'>('play');
   const [firstTry, setFirstTry] = useState(0);
+  // まちがえた文（一発で正解しなかった文）。結果の画面で「どうして？」と一緒にふりかえる
+  // （声 2026-12-27「どうしてそうなったかが分かれば、これからに活かせそう」）
+  const [missed, setMissed] = useState<PuzzleSentence[]>([]);
   const [earned, setEarned] = useState<number | null>(null);
 
   // 単元が変わったら（ブラウザの「戻る」など）、レベルえらびからやり直す
@@ -91,7 +94,7 @@ export const WordPuzzle: React.FC = () => {
   const start = (lv: Level) => {
     if (!unit) return;
     const qs = shuffle(unit.sentences).slice(0, QUESTIONS);
-    setLevel(lv); setQuestions(qs); setQIndex(0); setFirstTry(0); setEarned(null);
+    setLevel(lv); setQuestions(qs); setQIndex(0); setFirstTry(0); setMissed([]); setEarned(null);
     recordActivity(`🧩 ことばパズル（${unit.grade}年 Unit ${unit.id.replace(/^g\d-u/, '')}）・${LEVEL_JA[lv]}`);
     setup(qs[0], lv);
   };
@@ -176,10 +179,12 @@ export const WordPuzzle: React.FC = () => {
       setFirstTry(count);
       setPhase('correct');
       speak(current.en.replace(/_/g, ' '));
-      setTimeout(() => next(count), 2200);
+      // 一発で正解したときだけ自動で次へ。まちがえてから正解したときは「どうして？」を読めるよう、次へボタンで進む
+      if (tries === 0) setTimeout(() => next(count), 2200);
+      else setMissed(m => [...m, current]);
       return;
     }
-    if (tries >= 1 || level === 'hard') { setPhase('answer'); speak(current.en.replace(/_/g, ' ')); return; }
+    if (tries >= 1 || level === 'hard') { setMissed(m => [...m, current]); setPhase('answer'); speak(current.en.replace(/_/g, ' ')); return; }
     setTries(tries + 1);
     setMarks(placed.map((c, i) => c.text === answer.words[i]));
   };
@@ -292,6 +297,25 @@ export const WordPuzzle: React.FC = () => {
             : currentIsTrial() ? 'お試しでは、ポイントはたまりません。'
             : 'くり返しのため、今回はポイントなし。'}
         </p>
+        {missed.length > 0 && (
+          <div style={{ width: '100%', textAlign: 'left', background: '#fffbeb', borderRadius: '14px', padding: '0.9rem 1rem' }}>
+            <p style={{ margin: '0 0 0.5rem 0', fontWeight: 'bold', color: '#92400e' }}>📝 まちがえた文の ふりかえり（{missed.length}問）</p>
+            {missed.map((m, i) => {
+              const a = toCards(m.en);
+              return (
+                <div key={i} style={{ background: 'white', borderRadius: '10px', padding: '0.6rem 0.8rem', marginTop: i ? '0.5rem' : 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <b style={{ flex: 1, fontSize: '1.15rem' }}>{showSentence(a.words, a.end)}</b>
+                    <button onClick={() => speak(m.en.replace(/_/g, ' '))} aria-label="聞く"
+                      style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.2rem' }}>🔊</button>
+                  </div>
+                  <div style={{ color: '#64748b', fontSize: '0.9rem' }}>{m.ja}</div>
+                  {m.why && <div style={{ color: '#334155', marginTop: '0.3rem' }}>💡 {m.why}</div>}
+                </div>
+              );
+            })}
+          </div>
+        )}
         {pass && level === 'easy' && <p style={{ margin: 0, color: '#475569' }}>次は「ふつう」にちょうせんしよう。ポイントが大きいよ！</p>}
         {pass && level === 'normal' && <p style={{ margin: 0, color: '#475569' }}>「むずかしい」もあるよ。ちょうせんしてみよう！</p>}
         <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -362,6 +386,11 @@ export const WordPuzzle: React.FC = () => {
       {phase === 'correct' && (
         <p style={{ margin: 0, color: 'var(--color-success)', textAlign: 'center', fontWeight: 'bold', fontSize: '1.3rem' }}>⭕ 正解！</p>
       )}
+      {phase === 'correct' && tries > 0 && current.why && (
+        <p style={{ margin: 0, color: '#334155', background: 'white', borderRadius: '10px', padding: '0.6rem 0.8rem' }}>
+          💡 <b>どうして？</b> {current.why}
+        </p>
+      )}
       {phase === 'answer' && (
         <div className="glass-card" style={{ padding: '1rem', background: '#fffbeb', textAlign: 'center' }}>
           <p style={{ margin: '0 0 0.4rem 0', color: '#92400e' }}>正しい文はこれ。声に出して読んでみよう。</p>
@@ -386,6 +415,7 @@ export const WordPuzzle: React.FC = () => {
 
       <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'center', flexWrap: 'wrap' }}>
         {phase === 'play' && <Button size="lg" onClick={check} disabled={!full}>できた！</Button>}
+        {phase === 'correct' && tries > 0 && <Button size="lg" onClick={() => next(firstTry)}>次へ</Button>}
         {phase === 'answer' && (
           <>
             <Button variant="outline" icon={Volume2} onClick={() => speak(current.en.replace(/_/g, ' '))}>聞く</Button>
