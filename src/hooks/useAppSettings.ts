@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { setCap, getCap } from '../lib/apiUsage';
 import { saveMissionCache } from '../lib/missionBonus';
 import type { CurrentUnit } from '../lib/unitProgress';
+import { isPausedRoute } from '../lib/aiPause';
 import { lockEndsAt } from '../lib/lockExpiry';
 
 export interface TodayMission {
@@ -12,6 +13,9 @@ export interface TodayMission {
   afterSign?: boolean; // ミッションロック中、スタッフのサイン（合言葉）のあとに使えるもの
   final?: boolean;     // ミッションロック中、ほかを全部クリアしたら開く「さいご」。クリアするとその日ロックが外れる（lib/missionGate）
 }
+
+// お休み中のAI機能（lib/aiPause）は、ミッションにも今の単元にも出さない（達成率100%や🏁が届かなくなるのを防ぐ）
+const withoutPaused = <T extends { route: string }>(list: T[]): T[] => list.filter(x => !isPausedRoute(x.route));
 
 export const useAppSettings = () => {
   // カスタムドメインのエンドポイント（Azure AI Foundry / AI services のリソースはこれが要る）
@@ -55,8 +59,8 @@ export const useAppSettings = () => {
       else if (progress.isScreenLocked !== undefined) setLockMode(progress.isScreenLocked ? 'screen' : 'none');
       // 複数ミッション（新形式）を優先。無ければ旧形式（単数）を配列に包んで互換維持
       // ボーナス判定は加点の瞬間に端末側で行うので、受け取ったミッションを控えておく
-      if (progress.todayMissions !== undefined) { setTodayMissions(progress.todayMissions || []); saveMissionCache(progress.todayMissions || []); }
-      else if (progress.todayMission !== undefined) { const one = progress.todayMission ? [progress.todayMission] : []; setTodayMissions(one); saveMissionCache(one); }
+      if (progress.todayMissions !== undefined) { const ms = withoutPaused<TodayMission>(progress.todayMissions || []); setTodayMissions(ms); saveMissionCache(ms); }
+      else if (progress.todayMission !== undefined) { const one = withoutPaused<TodayMission>(progress.todayMission ? [progress.todayMission] : []); setTodayMissions(one); saveMissionCache(one); }
       // APIの1日上限を localStorage にミラーして、各画面の使用量チェックから参照できるようにする。
       if (progress.geminiDailyCap !== undefined) { setCap('gemini', progress.geminiDailyCap); setGeminiDailyCap(progress.geminiDailyCap); }
       if (progress.azureDailyCap !== undefined) { setCap('azure', progress.azureDailyCap); setAzureDailyCap(progress.azureDailyCap); }
@@ -66,7 +70,7 @@ export const useAppSettings = () => {
       setSpendMode(progress.spendMode === 'setup' || progress.spendMode === 'open' ? progress.spendMode : 'locked');
       if (progress.salePercent !== undefined) setSalePercent(Math.min(80, Math.max(0, Number(progress.salePercent) || 0)));
       if (progress.saleLabel !== undefined) setSaleLabel(progress.saleLabel || '');
-      if (progress.currentUnit !== undefined) setCurrentUnit(progress.currentUnit && Array.isArray(progress.currentUnit.items) ? progress.currentUnit : null);
+      if (progress.currentUnit !== undefined) setCurrentUnit(progress.currentUnit && Array.isArray(progress.currentUnit.items) ? { ...progress.currentUnit, items: withoutPaused(progress.currentUnit.items) } : null);
     };
 
     const fetchSettings = async () => {

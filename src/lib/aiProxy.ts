@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { AI_PAUSED } from './aiPause';
 import { IS_DEMO, DEMO_NOTICE } from './demo';
 
 // Gemini / Azure / スタッフPIN はすべて Supabase Edge Function 経由で呼ぶ。
@@ -40,6 +41,7 @@ export const generateWithGemini = async (req: {
   maxOutputTokens?: number;
   temperature?: number;
 }): Promise<string> => {
+  if (AI_PAUSED) throw new ProxyError('この機能はお休み中だよ', 503, 'paused');
   const { text } = await invoke<{ text: string }>('gemini', req);
   return text;
 };

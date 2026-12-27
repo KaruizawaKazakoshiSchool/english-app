@@ -11,6 +11,7 @@ import { ArrowLeft, Key, Save, Target, Gauge } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { setCap, getUsage, DEFAULT_CAP } from '../../lib/apiUsage';
 import { lockEndsAt, LOCK_AUTO_OFF_MIN } from '../../lib/lockExpiry';
+import { AI_PAUSED, isPausedRoute } from '../../lib/aiPause';
 import { checkStaffPin, fetchAzureSpeechToken, generateWithGemini } from '../../lib/aiProxy';
 import { DIALOGUES } from '../dialogue/dialogueData';
 import { DEFAULT_QUIZZES } from '../textbook/textbookQuizData';
@@ -248,7 +249,7 @@ const MISSION_OPTIONS: MissionOption[] = [
     label: `${isArchived(u.id) ? '📦 ' : ''}🤖 AI英会話 ${u.label}`,
     route: `/ai?unit=${u.id}`,
   })),
-];
+].filter(m => !isPausedRoute(m.route));
 
 export const TeacherDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -612,7 +613,8 @@ export const TeacherDashboard: React.FC = () => {
     setAiStatus('確かめています…');
     const results: string[] = [];
     let ng = false;
-    try {
+    if (AI_PAUSED) results.push('⏸ Gemini（AI英会話・お話づくり）は、規約のため停止中です');
+    else try {
       await generateWithGemini({ contents: [{ role: 'user', parts: [{ text: 'Say OK.' }] }], maxOutputTokens: 5 });
       results.push('✅ Gemini（AI英会話・お話づくり）は使えます');
     } catch (e) {

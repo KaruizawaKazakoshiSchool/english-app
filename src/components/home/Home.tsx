@@ -8,6 +8,7 @@ import { pushToSupabase } from '../../lib/sync';
 import { useDictionaryProgress } from '../../hooks/useDictionaryProgress';
 import { searchUnit, UnitSearchBox } from '../dictionary/UnitSearch';
 import { useAppSettings, type TodayMission } from '../../hooks/useAppSettings';
+import { AI_PAUSED } from '../../lib/aiPause';
 import { finishedToday, isMissionOpen } from '../../lib/missionGate';
 import { useShop } from '../../hooks/useShop';
 import { findTitle, findNameColor, nameColorStyle } from '../../data/shopItems';
@@ -313,22 +314,22 @@ export const Home: React.FC = () => {
 
           <div
             className="glass-card flex-col flex-center animate-pop hover-scale"
-            style={{ padding: '2rem', cursor: 'pointer', background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.2) 0%, rgba(217, 70, 239, 0.2) 100%)', border: '2px solid #d946ef' }}
+            style={{ padding: '2rem', cursor: 'pointer', opacity: AI_PAUSED ? 0.55 : 1, background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.2) 0%, rgba(217, 70, 239, 0.2) 100%)', border: '2px solid #d946ef' }}
             onClick={() => navigate('/story')}
           >
             <Book size={40} color="#d946ef" style={{ marginBottom: '0.5rem' }} />
             <h2 style={{ fontSize: '1.5rem', margin: 0, color: '#000' }}>お話づくり</h2>
-            <p style={{ margin: '0.5rem 0 0 0', color: '#666', textAlign: 'center' }}>覚えた単語で<br/>物語をつくろう！</p>
+            <p style={{ margin: '0.5rem 0 0 0', color: '#666', textAlign: 'center' }}>{AI_PAUSED ? 'お休み中' : <>覚えた単語で<br/>物語をつくろう！</>}</p>
           </div>
 
           <div
             className="glass-card flex-col flex-center animate-pop hover-scale"
-            style={{ padding: '2rem', cursor: 'pointer', background: 'rgba(162, 155, 254, 0.2)', border: '2px solid #a29bfe' }}
+            style={{ padding: '2rem', cursor: 'pointer', opacity: AI_PAUSED ? 0.55 : 1, background: 'rgba(162, 155, 254, 0.2)', border: '2px solid #a29bfe' }}
             onClick={() => navigate('/ai')}
           >
             <Sparkles size={40} color="#a29bfe" style={{ marginBottom: '0.5rem' }} />
             <h2 style={{ fontSize: '1.5rem', margin: 0, color: '#000' }}>AI英会話</h2>
-            <p style={{ margin: '0.5rem 0 0 0', color: '#666', textAlign: 'center' }}>AIキャラクターと<br/>声で英会話！</p>
+            <p style={{ margin: '0.5rem 0 0 0', color: '#666', textAlign: 'center' }}>{AI_PAUSED ? 'お休み中' : <>AIキャラクターと<br/>声で英会話！</>}</p>
           </div>
 
           <div

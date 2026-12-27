@@ -34,7 +34,7 @@ Supabaseをデータベースとして使用。GitHub Pagesにデプロイ済み
   - 新リポジトリには main だけを送った（名簿を外した後の履歴）。旧 gh-pages ブランチの履歴（6月〜・名簿入りの時期を含む）は新リポジトリに送らない。**旧リポジトリには履歴がまだ残っている（公開リポジトリ）**
 - **DB**: Supabase（プロジェクト「English Learning Adventure」）。ログインは「あいことば」1つのクラス共用アカウント
 - **AI・音声のキーはブラウザに置かない**。Supabase の Edge Function（`supabase/functions/`）が中継する
-  - `gemini` … AI英会話・お話づくり（アプリ側は `src/lib/aiProxy.ts` から呼ぶ）
+  - `gemini` … **2026-12-27 停止中**（AI英会話・お話づくり）。Gemini APIの規約で18歳未満向けのアプリに使えないため。関数は「お休み中」を返すだけ。画面側のスイッチは `src/lib/aiPause.ts`。元の中継コードは git の 54121b8 にある
   - `azure-token` … 発音チェック用の10分で切れるトークン
   - `staff-check` … スタッフPINの照合（PINは `staff_secret` テーブル。コードに書かない）
 - **ミッションだけロックの「サインの合言葉」**：`staff_secret` の k='sign_pin' を DB関数 `check_sign_pin`（ログイン済みのみ）で照合。スタッフPINとは別（スタッフPINは子どもの端末で入れない）。合言葉を入れた端末は30分ロックが外れる（`src/lib/signUnlock.ts`）。値はコードにもチャットにも書かない

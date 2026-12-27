@@ -27,6 +27,7 @@ export const kindOf = (u: AppUpdate): UpdateKind =>
   u.kind ?? (SHOP_WORDS.test(u.text) ? 'shop' : NEW_WORDS.test(u.text) ? 'learn' : 'fix');
 
 export const UPDATES: AppUpdate[] = [
+  { date: '2026-12-27', text: '🤖 AI英会話とお話づくりは、お休みにしたよ。使っていたAIに「18歳になってから」という決まりがあるからだよ。ポイントとクリアの記録は残っているよ', kind: 'fix' },
   { date: '2026-12-27', text: '📝 ことばパズルの最後に、まちがえた文と「どうして？」をまとめて見られるようになったよ。まちがえてから正解したときも「どうして？」が出るよ', fromVoice: true, kind: 'learn' },
   { date: '2026-12-27', text: '🔧 言葉さがしの盤が、画面に全部入る大きさで出るようになったよ', fromVoice: true, kind: 'fix' },
   { date: '2026-12-27', text: '⌨️ タイピングモードで、問題の数を 7問か10問か 選べるようになったよ', fromVoice: true, kind: 'learn' },

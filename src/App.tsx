@@ -26,6 +26,8 @@ import { WordSearch } from './components/dictionary/games/WordSearch';
 import { QAMode } from './components/dictionary/games/QAMode';
 import { AIAssistant } from './components/dictionary/games/AIAssistant';
 import { StoryMode } from './components/dictionary/games/StoryMode';
+import { AiPaused } from './components/ui/AiPaused';
+import { AI_PAUSED } from './lib/aiPause';
 import { ReflectionForm } from './components/reflection/ReflectionForm';
 import { ReflectionHistory } from './components/reflection/ReflectionHistory';
 import { TextbookMode } from './components/textbook/TextbookMode';
@@ -113,8 +115,8 @@ const App: React.FC = () => {
             <Route path="/dictionary/:category/game/voice" element={<VoiceBattle />} />
             <Route path="/dictionary/:category/game/wordsearch" element={<WordSearch />} />
             <Route path="/dictionary/:category/game/qa" element={<QAMode />} />
-            <Route path="/ai" element={<AIAssistant />} />
-            <Route path="/story" element={<StoryMode />} />
+            <Route path="/ai" element={AI_PAUSED ? <AiPaused title="AI英会話" /> : <AIAssistant />} />
+            <Route path="/story" element={AI_PAUSED ? <AiPaused title="お話づくり" /> : <StoryMode />} />
             <Route path="/textbook" element={<TextbookMode />} />
             <Route path="/progress" element={<MyProgress />} />
             <Route path="/mictest" element={<MicTest />} />

@@ -1,3 +1,4 @@
+import { isPausedRoute } from '../../lib/aiPause';
 import React, { useState, useEffect, useRef } from 'react';
 import { wordForSpeech } from '../../lib/wordSound';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -245,7 +246,7 @@ export const DialogueTrainer: React.FC = () => {
         </div>
       )}
 
-      {dialogue.aiRoute && (
+      {dialogue.aiRoute && !isPausedRoute(dialogue.aiRoute) && (
         <div className="glass-card" style={{ padding: '0.8rem 1rem', background: 'rgba(245, 158, 11, 0.12)', border: '2px solid #f59e0b' }}>
           <div style={{ fontSize: '0.9rem', color: '#7a5a00', marginBottom: '0.5rem' }}>
             🤖 れんしゅうしたら、AIをあいてに本番の練習をしてみよう！
