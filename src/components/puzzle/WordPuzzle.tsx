@@ -50,6 +50,14 @@ const otherUnitsToday = (unitId: string): number => {
 const FULL_UNITS_PER_DAY = 2;
 const breadthMul = (others: number) => (others < FULL_UNITS_PER_DAY ? 1 : others === FULL_UNITS_PER_DAY ? 0.75 : 0.5);
 
+// 「やさしい」には使わないカードが入らないので、説明の「〜はいらない。」の文は出さない（2026-12-27 さんだー）。
+// 全部消えてしまう説明（例：日付の in）は、そのまま出す
+const whyFor = (s: PuzzleSentence, lv: Level | null): string | undefined => {
+  if (!s.why || lv !== 'easy') return s.why;
+  const kept = s.why.split(/(?<=。)/).filter(p => !p.includes('いらない')).join('').trim();
+  return kept || s.why;
+};
+
 export const WordPuzzle: React.FC = () => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -310,7 +318,7 @@ export const WordPuzzle: React.FC = () => {
                       style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.2rem' }}>🔊</button>
                   </div>
                   <div style={{ color: '#64748b', fontSize: '0.9rem' }}>{m.ja}</div>
-                  {m.why && <div style={{ color: '#334155', marginTop: '0.3rem' }}>💡 {m.why}</div>}
+                  {whyFor(m, level) && <div style={{ color: '#334155', marginTop: '0.3rem' }}>💡 {whyFor(m, level)}</div>}
                 </div>
               );
             })}
@@ -386,9 +394,9 @@ export const WordPuzzle: React.FC = () => {
       {phase === 'correct' && (
         <p style={{ margin: 0, color: 'var(--color-success)', textAlign: 'center', fontWeight: 'bold', fontSize: '1.3rem' }}>⭕ 正解！</p>
       )}
-      {phase === 'correct' && tries > 0 && current.why && (
+      {phase === 'correct' && tries > 0 && whyFor(current, level) && (
         <p style={{ margin: 0, color: '#334155', background: 'white', borderRadius: '10px', padding: '0.6rem 0.8rem' }}>
-          💡 <b>どうして？</b> {current.why}
+          💡 <b>どうして？</b> {whyFor(current, level)}
         </p>
       )}
       {phase === 'answer' && (
@@ -396,9 +404,9 @@ export const WordPuzzle: React.FC = () => {
           <p style={{ margin: '0 0 0.4rem 0', color: '#92400e' }}>正しい文はこれ。声に出して読んでみよう。</p>
           <p style={{ margin: 0, fontSize: '1.4rem', fontWeight: 'bold' }}>{showSentence(answer.words, answer.end)}</p>
           {/* どうしてこの答え？（子どもの声 2026-12-18「どうして答えがこうなったのか説明がほしい」） */}
-          {current.why && (
+          {whyFor(current, level) && (
             <p style={{ margin: '0.7rem 0 0 0', textAlign: 'left', color: '#334155', background: 'white', borderRadius: '10px', padding: '0.6rem 0.8rem' }}>
-              💡 <b>どうして？</b> {current.why}
+              💡 <b>どうして？</b> {whyFor(current, level)}
             </p>
           )}
         </div>
