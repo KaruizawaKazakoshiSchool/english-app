@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase';
 import { useSafeBack } from '../../hooks/useSafeBack';
 import { Button } from '../ui/Button';
 import { Award, ArrowLeft } from 'lucide-react';
@@ -8,6 +9,19 @@ export const Certificate: React.FC = () => {
   const goBack = useSafeBack();
   const studentName = localStorage.getItem('studentName') || 'Student';
   const coreCount = stages.filter(st => !st.extra).length;
+  // 「さいんぷりーず！！」の声（2026-12-25）。画面の線には手でサインできないので、サインは紙の修了証にする。
+  // スタッフが紙を印刷した日（設定行の certIssued）があれば、それを見せる
+  const studentId = localStorage.getItem('studentId') || '';
+  const [issuedOn, setIssuedOn] = useState<string | null>(null);
+  useEffect(() => {
+    if (!supabase || !studentId) return;
+    supabase.from('students').select('dictionary_progress').eq('id', 'app_settings_v1').maybeSingle()
+      .then(({ data }) => {
+        const d = (data?.dictionary_progress as any)?.certIssued?.[studentId];
+        if (typeof d === 'string') setIssuedOn(d);
+      });
+  }, [studentId]);
+  const issuedLabel = issuedOn ? (() => { const [, m, d] = issuedOn.split('-').map(Number); return `${m}月${d}日`; })() : '';
 
   return (
     <div className="flex-col gap-lg" style={{ flex: 1 }}>
@@ -20,8 +34,9 @@ export const Certificate: React.FC = () => {
       {/* 「これなあに？」「修了証って何？」の声（2026-10-13・10-17）。何の証明書で、どうすればいいかを先に書く */}
       <div style={{ background: 'rgba(255,255,255,0.9)', border: '2px solid var(--color-accent)', borderRadius: '14px', padding: '0.8rem 1.1rem', maxWidth: '700px', margin: '0 auto', width: '100%', lineHeight: 1.6 }}>
         <b>🎓 修了証（しゅうりょうしょう）って？</b><br />
-        フォニックスの {coreCount}ステージを 全部クリアした人に わたす「やりきったよ」の証明書だよ。
-        スタッフに見せて、下の線に サインをもらおう！
+        フォニックスの {coreCount}ステージを 全部クリアした人に わたす「やりきったよ」の証明書だよ。<br />
+        ✍️ サインは <b>紙の修了証</b> にするよ。スタッフに「修了証ください」と 声をかけてね。
+        {issuedOn && <><br />📄 あなたの紙の修了証は {issuedLabel}に 用意してあるよ。まだもらっていなかったら スタッフに 聞いてみてね。</>}
       </div>
 
       <div className="flex-center" style={{ flex: 1 }}>
@@ -59,7 +74,7 @@ export const Certificate: React.FC = () => {
           
           <div style={{ marginTop: '3rem', display: 'flex', gap: '2rem', justifyContent: 'center' }}>
             <div style={{ borderTop: '1px solid black', paddingTop: '0.5rem', width: '200px' }}>
-              スタッフのサイン
+              スタッフのサインは 紙の修了証に
             </div>
           </div>
         </div>

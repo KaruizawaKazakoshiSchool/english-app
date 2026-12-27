@@ -46,19 +46,24 @@ export const SpellingGame: React.FC = () => {
   const [choiceError, setChoiceError] = useState(false);
 
   const DEFAULT_TOTAL_QUESTIONS = 10;
-  const TOTAL_QUESTIONS = words.length > 0 ? Math.min(DEFAULT_TOTAL_QUESTIONS, words.length) : DEFAULT_TOTAL_QUESTIONS;
-  const PASS_MARK = Math.max(1, Math.floor(TOTAL_QUESTIONS * 0.8));
+  // 「タイピングモード、7問くらいにしてほしい」の声（2026-12-21）。7問か10問かを選べる。
+  // ポイントは問題の数に合わせる（7問＝10問の0.7倍）。逓減のカウンタは同じ活動キーなので、切りかえても荒稼ぎにはならない
+  const [qChoice, setQChoice] = useState<7 | 10>(() => (localStorage.getItem('typingQuestions') === '7' ? 7 : 10));
+  const chooseQ = (n: 7 | 10) => { setQChoice(n); try { localStorage.setItem('typingQuestions', String(n)); } catch { /* noop */ } };
+  const TOTAL_QUESTIONS = words.length > 0 ? Math.min(qChoice, words.length) : qChoice;
+  const PASS_MARK = Math.max(1, Math.round(TOTAL_QUESTIONS * 0.8));
+  // 最速記録は 10問と7問で分ける（7問の記録が10問の記録をぬりかえないように）
+  const recordKey = `dict_typing_${decodedCategory}${qChoice === 7 ? '_7q' : ''}`;
 
   // Load best time
   useEffect(() => {
-    const recordKey = `dict_typing_${decodedCategory}`;
     const recordStr = localStorage.getItem(recordKey);
     if (recordStr) {
       setBestTime(JSON.parse(recordStr));
     } else {
       setBestTime(null);
     }
-  }, [decodedCategory]);
+  }, [recordKey]);
 
   // Live timer
   useEffect(() => {
@@ -125,7 +130,6 @@ export const SpellingGame: React.FC = () => {
 
         if (newCC === TOTAL_QUESTIONS && startTime) {
           const timeTaken = Date.now() - startTime;
-          const recordKey = `dict_typing_${decodedCategory}`;
           const recordStr = localStorage.getItem(recordKey);
           
           if (!recordStr) {
@@ -305,7 +309,23 @@ export const SpellingGame: React.FC = () => {
     return (
       <div className="flex-col flex-center gap-lg" style={{ height: '100%' }}>
         <h1 className="text-primary" style={{ fontSize: '2.5rem' }}>タイピングモード</h1>
-        <p style={{ fontSize: '1.2rem', color: '#666' }}>難しさを選んでね！</p>
+        <p style={{ fontSize: '1.2rem', color: '#666' }}>{words.length > 7 ? '問題の数と 難しさを選んでね！' : '難しさを選んでね！'}</p>
+
+        {words.length > 7 && <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center' }}>
+          <span style={{ fontWeight: 'bold' }}>問題の数</span>
+          {([7, 10] as const).map(n => (
+            <button key={n} onClick={() => chooseQ(n)}
+              style={{ padding: '0.5rem 1.4rem', fontSize: '1.2rem', fontWeight: 'bold', borderRadius: '999px', cursor: 'pointer',
+                border: '2px solid var(--color-primary)',
+                background: qChoice === n ? 'var(--color-primary)' : 'white',
+                color: qChoice === n ? 'white' : 'var(--color-primary)' }}>
+              {n}問
+            </button>
+          ))}
+        </div>}
+        <p style={{ margin: 0, fontSize: '0.95rem', color: '#666' }}>
+          {TOTAL_QUESTIONS}問中 {PASS_MARK}問 正解すると 合格{words.length > 7 ? '。10問のほうが ポイントは多いよ' : ''}
+        </p>
         
         <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: '2rem', maxWidth: '800px', width: '100%' }}>
           <div 

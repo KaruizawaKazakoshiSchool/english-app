@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSafeBack } from '../../../hooks/useSafeBack';
 import { useVocabulary } from '../../../hooks/useVocabulary';
@@ -102,6 +102,9 @@ export const WordSearch: React.FC = () => {
   const { progress, saveProgress } = useDictionaryProgress();
   const { classBest } = useLeaderboard(category || '', 'wordsearch');
 
+  // 1マスの大きさ（px）。盤の上の端から画面の下までに盤の全体が入るように決める（最大48px・最小28px）
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [cellPx, setCellPx] = useState(48);
   const [grid, setGrid] = useState<CellInfo[][]>([]);
   const [gridSize, setGridSize] = useState<number>(GRID_MIN);
   const [targetWords, setTargetWords] = useState<string[]>([]);
@@ -117,6 +120,31 @@ export const WordSearch: React.FC = () => {
   const [startTime, setStartTime] = useState<number | null>(null);
   // スタートを押すまで盤を見せず、時計も動かさない（子どもの声 2026-10-11「いきなり始まって記録が変になると嫌」）
   const [started, setStarted] = useState(false);
+
+  // 「出てきた時この状態はきつい、全体が出る形に」の声（2026-12-21）。
+  // 12×12の盤は 1マス3rem だと画面の下にはみ出していた。盤の上の端から画面の下までの高さと、画面の幅に合わせてマスを小さくする。
+  // それでも入らないとき（ことばの一覧が長いなど）は、盤の下の端が見えるところまで送る
+  useLayoutEffect(() => {
+    if (!started || grid.length === 0) return;
+    const fit = () => {
+      const el = gridRef.current;
+      if (!el) return;
+      const gap = 6, pad = 8;
+      const top = el.getBoundingClientRect().top;
+      const availH = window.innerHeight - Math.max(top, 0) - 16;
+      const availW = (el.parentElement?.clientWidth || window.innerWidth) - 16;
+      const byH = (availH - pad * 2) / gridSize - gap;
+      const byW = (availW - pad * 2) / gridSize - gap;
+      setCellPx(Math.max(28, Math.min(48, Math.floor(Math.min(byH, byW)))));
+    };
+    fit();
+    requestAnimationFrame(() => {
+      const r = gridRef.current?.getBoundingClientRect();
+      if (r && r.bottom > window.innerHeight) gridRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    });
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [started, grid.length, gridSize]);
   const [elapsedMs, setElapsedMs] = useState<number>(0);
   const lockPaused = useLockPause(setStartTime); // ロック中は時計を止める
   const [finalTime, setFinalTime] = useState<number | null>(null);
@@ -338,6 +366,8 @@ export const WordSearch: React.FC = () => {
     );
   }
 
+  const cellSize = `${cellPx}px`;
+
   return (
     <div className="flex-col gap-md" style={{ flex: 1, paddingBottom: '2rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -407,14 +437,16 @@ export const WordSearch: React.FC = () => {
           })}
         </div>
 
-        {/* The Grid */}
+        {/* The Grid。「出てきた時この状態はきつい、全体が出る形に」の声（2026-12-21）：
+            マスの大きさを画面の高さ・幅に合わせ、盤の全体が1画面に入るようにする */}
         <div 
+          ref={gridRef}
           style={{ 
             display: 'grid', 
             gridTemplateColumns: `repeat(${gridSize}, 1fr)`, 
-            gap: '0.5rem',
+            gap: '6px',
             background: 'var(--color-primary)',
-            padding: '0.5rem',
+            padding: '8px',
             borderRadius: 'var(--radius-md)'
           }}
         >
@@ -426,9 +458,10 @@ export const WordSearch: React.FC = () => {
                   key={`${r}-${c}`}
                   className="hover-scale"
                   style={{
-                    width: '3rem',
-                    height: '3rem',
-                    fontSize: '1.5rem',
+                    width: cellSize,
+                    height: cellSize,
+                    fontSize: `${Math.round(cellPx / 2)}px`,
+                    padding: 0,
                     fontFamily: 'var(--font-heading)',
                     fontWeight: 'bold',
                     border: 'none',
